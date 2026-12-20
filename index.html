@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Marañao Salsero Project</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#0a0a0a;--card:#151515;--card2:#1e1e1e;--line:#2c2c2c;
+  --gold:#d4af37;--gold2:#f3d77a;--gold3:#9c7618;
+  --txt:#ffffff;--mut:#a7a7a7;--ok:#46d39a;--warn:#ffb547;--bad:#ff6b6b;
+  --r:18px;--grad:linear-gradient(135deg,#f3d77a 0%,#d4af37 45%,#a8801f 100%);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-size:16px}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom));min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--gold2)}
+/* Header */
+.top{position:sticky;top:0;z-index:30;background:rgba(10,10,10,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
+.logo-sm{width:42px;height:42px;border-radius:12px;background:#000;border:1.5px solid var(--gold);display:grid;place-items:center;overflow:hidden;flex:none;color:var(--gold);font-weight:800;font-size:20px;font-family:Georgia,serif}
+.logo-sm img{width:100%;height:100%;object-fit:contain}
+.brand-name{font-weight:800;font-size:16px;letter-spacing:.2px;line-height:1.15}
+.brand-sub{font-size:12px;color:var(--gold);letter-spacing:1.5px;text-transform:uppercase}
+.top .grow{flex:1;min-width:0}
+#installBtn{display:none}
+main{padding:14px 14px 10px;max-width:640px;margin:0 auto}
+.view{display:none;animation:fade .2s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+h2{font-size:22px;margin:4px 4px 12px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--gold);margin:22px 4px 10px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.muted{color:var(--mut)}
+.small{font-size:13px}
+.row{display:flex;align-items:center;gap:10px}
+.row.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.center{text-align:center}
+/* Buttons */
+.btn{min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card2);padding:0 16px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s ease,filter .15s}
+.btn:active{transform:scale(.97)}
+.btn.gold{background:var(--grad);color:#111;border:none;box-shadow:0 4px 18px rgba(212,175,55,.25)}
+.btn.outline{background:transparent;border-color:var(--gold);color:var(--gold2)}
+.btn.danger{background:transparent;border-color:#5a2a2a;color:var(--bad)}
+.btn.block{width:100%}
+.btn.sm{min-height:42px;font-size:14px;padding:0 12px;border-radius:12px}
+.btn svg{width:20px;height:20px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns.three{grid-template-columns:1fr 1fr 1fr}
+.icon-btn{width:50px;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card2);display:grid;place-items:center;flex:none;font-size:22px;color:var(--gold2)}
+.icon-btn svg{width:22px;height:22px}
+/* Inputs */
+.input,select.input,textarea.input{width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);background:#0f0f0f;padding:12px 14px;outline:none;font-size:16px}
+textarea.input{min-height:110px;resize:vertical;line-height:1.4}
+.input:focus{border-color:var(--gold)}
+input[type=date].input{color-scheme:dark}
+label.lbl{display:block;font-size:13px;color:var(--mut);margin:12px 2px 6px}
+/* Segmented & chips */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#0f0f0f;border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{min-height:44px;border-radius:11px;border:none;background:transparent;font-weight:700;color:var(--mut);font-size:15px}
+.seg button.on{background:var(--grad);color:#111}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-weight:600;font-size:14px;color:var(--txt)}
+.chip.on{border-color:var(--gold);color:var(--gold2);background:rgba(212,175,55,.12)}
+/* Session header */
+.date-row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.date-row .input{text-align:center;font-weight:700}
+.sess-info{margin-top:12px;font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sess-info b{color:var(--txt)}
+.warnline{color:var(--warn);font-size:13px}
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center}
+.stat .n{font-size:22px;font-weight:800}
+.stat .l{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
+.stat.g .n{color:var(--gold2)}
+.stat.w .n{color:var(--warn)}
+/* Student rows */
+.search{display:flex;gap:8px;margin-bottom:10px}
+.srow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;margin-bottom:8px;transition:border-color .15s,background .15s}
+.srow.on{border-color:rgba(212,175,55,.55);background:linear-gradient(90deg,rgba(212,175,55,.10),rgba(212,175,55,0) 70%),var(--card)}
+.chk{width:48px;height:48px;border-radius:14px;border:2px solid #444;background:#0f0f0f;display:grid;place-items:center;flex:none;color:transparent;font-size:24px;font-weight:900}
+.srow.on .chk{background:var(--grad);border-color:transparent;color:#111}
+.sinfo{flex:1;min-width:0;padding:4px 0}
+.sname{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ssub{font-size:12.5px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{flex:none;min-height:44px;min-width:92px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-size:13px;font-weight:700;color:var(--mut)}
+.badge.pend{border-color:#6b4a12;color:var(--warn);background:rgba(255,181,71,.08)}
+.badge.paid{border-color:#1f5c43;color:var(--ok);background:rgba(70,211,154,.08)}
+.badge.cov{border-color:var(--gold3);color:var(--gold2);background:rgba(212,175,55,.10)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.tag.gold{border-color:var(--gold3);color:var(--gold2)}
+.avatar{width:46px;height:46px;border-radius:50%;background:#000;border:1.5px solid var(--gold3);display:grid;place-items:center;color:var(--gold2);font-weight:800;flex:none}
+.empty{text-align:center;color:var(--mut);padding:28px 16px;border:1px dashed var(--line);border-radius:var(--r);margin:8px 0}
+.empty .big{font-size:40px;margin-bottom:6px}
+.linkbtn{background:none;border:none;color:var(--gold2);font-weight:600;padding:12px;width:100%;font-size:14px}
+/* Summary */
+.total-card{background:radial-gradient(120% 140% at 0% 0%,rgba(243,215,122,.22),rgba(0,0,0,0) 60%),var(--card);border:1px solid var(--gold3);border-radius:22px;padding:18px;margin-bottom:12px}
+.total-card .l{color:var(--gold);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700}
+.total-card .n{font-size:38px;font-weight:900;margin:4px 0 12px;letter-spacing:-.5px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.split .box{background:#0f0f0f;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.split .box .l{color:var(--mut);letter-spacing:.5px;font-size:11px}
+.split .box .v{font-size:20px;font-weight:800;margin-top:2px}
+.bar{height:8px;border-radius:99px;background:#2a2a2a;overflow:hidden;margin-top:12px;display:flex}
+.bar i{display:block;height:100%}
+.line-item{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.line-item:last-child{border-bottom:none}
+.line-item .v{font-weight:800}
+/* Info */
+.logo-card{display:flex;align-items:center;gap:16px}
+.logo-big{width:96px;height:96px;border-radius:22px;background:#000;border:2px solid var(--gold);display:grid;place-items:center;overflow:hidden;flex:none;color:var(--gold);font-family:Georgia,serif;font-size:40px;font-weight:800}
+.logo-big img{width:100%;height:100%;object-fit:contain}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:8px}
+.item-top{display:flex;align-items:center;gap:12px}
+.item .ic{width:44px;height:44px;border-radius:12px;background:#000;border:1px solid var(--gold3);display:grid;place-items:center;font-size:20px;flex:none}
+.item .t{font-weight:700}
+.item .s{font-size:13px;color:var(--mut);word-break:break-all;margin-top:2px}
+.item .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.item .acts .btn{min-height:44px;font-size:13px;padding:0 6px}
+/* Bottom nav */
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(12,12,12,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav.bottom button{background:none;border:none;color:#8d8d8d;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;min-height:62px;font-size:11.5px;font-weight:600;border-radius:14px}
+nav.bottom button svg{width:26px;height:26px}
+nav.bottom button.on{color:var(--gold2)}
+nav.bottom button.on .pill{background:rgba(212,175,55,.16)}
+nav.bottom .pill{padding:4px 18px;border-radius:999px;display:grid;place-items:center}
+/* Sheet */
+.sheet-wrap{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+.sheet-wrap.open{display:flex}
+.sheet{width:100%;max-width:640px;max-height:92vh;overflow-y:auto;background:#121212;border-top:1px solid var(--gold3);border-radius:24px 24px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.grip{width:44px;height:5px;border-radius:9px;background:#3a3a3a;margin:6px auto 12px}
+.sheet h4{margin:0 0 2px;font-size:20px}
+.opt{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--card2);padding:0 16px;margin-bottom:8px;font-weight:700;font-size:15px;text-align:left}
+.opt.on{border-color:var(--gold);background:rgba(212,175,55,.12);color:var(--gold2)}
+.opt .p{font-weight:800}
+.toggle-line{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 4px}
+.switch{width:56px;height:32px;border-radius:99px;background:#333;position:relative;border:none;flex:none}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#bbb;transition:.18s}
+.switch.on{background:var(--gold)}
+.switch.on::after{left:28px;background:#111}
+.qrbox{background:#fff;border-radius:18px;padding:10px;border:3px solid var(--gold);margin:12px auto;max-width:300px}
+.qrbox canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
+.hist{font-size:13px;color:var(--mut);padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+/* Toast */
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#1f1f1f;border:1px solid var(--gold3);color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.22s;z-index:80;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.footer-note{text-align:center;color:#666;font-size:12px;margin:20px 0 6px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo-sm" id="hdrLogo" data-act="tab" data-tab="info">M</div>
+  <div class="grow">
+    <div class="brand-name" id="hdrName">Marañao Salsero Project</div>
+    <div class="brand-sub">Academia de baile</div>
+  </div>
+  <button class="btn gold sm" id="installBtn" data-act="install">Instalar</button>
+</header>
+
+<main>
+  <section id="v-asis" class="view active"></section>
+  <section id="v-alum" class="view"></section>
+  <section id="v-res" class="view"></section>
+  <section id="v-info" class="view"></section>
+</main>
+
+<nav class="bottom">
+  <button data-act="tab" data-tab="asis" class="on"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M9 15l2 2 4-4"/></svg></span>Asistencia</button>
+  <button data-act="tab" data-tab="alum"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M16 4.5a4 4 0 0 1 0 7M22 21c0-3-1.8-5.6-4.5-6.6"/></svg></span>Alumnos</button>
+  <button data-act="tab" data-tab="res"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Resumen</button>
+  <button data-act="tab" data-tab="info"><span class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg></span>Academia</button>
+</nav>
+
+<div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet"><div class="grip"></div><div id="sheetBody"></div></div></div>
+<div id="toast"></div>
+<input type="file" id="fileLogo" accept="image/*" hidden>
+<input type="file" id="fileImport" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+/* =========================================================
+   Utilidades
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const KEY = 'msp_data_v1';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '$' + (Math.round(Number(n) || 0)).toLocaleString('es-MX');
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const DOW = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MON = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const fdate = s => { const d = parse(s); return `${DOW[d.getDay()].slice(0,3)} ${d.getDate()} ${MON[d.getMonth()].slice(0,3)}`; };
+const fdateLong = s => { const d = parse(s); return `${DOW[d.getDay()]} ${d.getDate()} de ${MON[d.getMonth()]}`; };
+const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const normUrl = u => { u = (u || '').trim(); if (!u) return ''; return /^[a-z]+:\/\//i.test(u) ? u : 'https://' + u; };
+const digits = s => (s || '').replace(/\D/g, '');
+const waNum = s => { let d = digits(s); if (d.length === 10) d = '52' + d; return d; };
+const waLink = (phone, text) => { const n = waNum(phone); return 'https://wa.me/' + (n || '') + (text ? '?text=' + encodeURIComponent(text) : ''); };
+const openUrl = u => window.open(u, '_blank', 'noopener');
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+async function copy(text, msg = 'Copiado ✓') {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (_) {} ta.remove();
+  }
+  toast(msg);
+}
+function download(name, content, mime) {
+  const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+/* =========================================================
+   Cursos y datos
+   ========================================================= */
+const CLASSES = {
+  tec: [
+    { k: 'lun', name: 'Salsa',   dow: 1, label: 'Lunes · Salsa',     time: '8:00 pm' },
+    { k: 'mar', name: 'Bachata', dow: 2, label: 'Martes · Bachata',  time: '8:00 pm' },
+    { k: 'mie', name: 'Salsa',   dow: 3, label: 'Miércoles · Salsa', time: '8:00 pm' }
+  ],
+  dom: [
+    { k: 'dom', name: 'Dominical', dow: 0, label: 'Domingo · Clase dominical', time: '12:00 pm – 2:00 pm' }
+  ]
+};
+const COURSE_NAME = { tec: 'Curso Tec', dom: 'Curso Dominical', ambos: 'Ambos cursos' };
+const TYPE_NAME = { single: 'Clase suelta', pack: 'Paquete 3 clases', monthly: 'Mensualidad' };
+const METHOD_NAME = { cash: 'Efectivo', transfer: 'Transferencia' };
+const clsOf = (course, k) => CLASSES[course].find(c => c.k === k) || CLASSES[course][0];
+
+function defaults() {
+  return {
+    settings: {
+      name: 'Marañao Salsero Project', logo: '', whatsapp: '', reviewUrl: '',
+      reviewMsg: '¡Hola {nombre}! 💃🕺 Gracias por bailar con nosotros en Marañao Salsero Project. ¿Nos ayudas dejando una reseña de las clases? Te toma solo un minuto: {link}',
+      prices: { tecSingle: 80, tecPack: 180, domSingle: 200, domMonthly: 600 }
+    },
+    sedes: [],
+    socials: [
+      { id: uid(), name: 'Instagram', url: '' },
+      { id: uid(), name: 'Facebook', url: '' },
+      { id: uid(), name: 'TikTok', url: '' }
+    ],
+    students: [],
+    records: []
+  };
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && typeof d === 'object') return merge(d);
+  } catch (e) {}
+  return defaults();
+}
+function merge(d) {
+  const def = defaults(); const s = d.settings || {};
+  return {
+    settings: { ...def.settings, ...s, prices: { ...def.settings.prices, ...(s.prices || {}) } },
+    sedes: Array.isArray(d.sedes) ? d.sedes : [],
+    socials: Array.isArray(d.socials) ? d.socials : def.socials,
+    students: Array.isArray(d.students) ? d.students : [],
+    records: Array.isArray(d.records) ? d.records : []
+  };
+}
+let S = load();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { toast('⚠️ No se pudo guardar: almacenamiento lleno'); }
+}
+const P = () => S.settings.prices;
+const priceOf = (course, type) => {
+  const p = P();
+  if (course === 'tec') return type === 'pack' ? p.tecPack : p.tecSingle;
+  return type === 'monthly' ? p.domMonthly : p.domSingle;
+};
+const student = id => S.students.find(s => s.id === id);
+const sortedStudents = () => [...S.students].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+
+/* Créditos de paquete (Curso Tec) y mensualidad (Dominical) */
+function packLeft(sid) {
+  let bought = 0, used = 0;
+  for (const r of S.records) {
+    if (r.sid !== sid || r.course !== 'tec') continue;
+    if (r.pay === 'paid' && r.type === 'pack') bought += 3;
+    if (r.att && ((r.pay === 'paid' && r.type === 'pack') || (r.pay === 'covered' && r.cover === 'pack'))) used++;
+  }
+  return bought - used;
+}
+const hasMonthly = (sid, month) => S.records.some(r => r.sid === sid && r.course === 'dom' && r.pay === 'paid' && r.type === 'monthly' && r.date.slice(0, 7) === month);
+
+/* =========================================================
+   Estado de la interfaz
+   ========================================================= */
+const today = ymd(new Date());
+const ui = { tab: 'asis', date: today, course: 'tec', cls: 'lun', showAll: false, q: '', aq: '', period: 'month', from: today, to: today };
+function autoPick(date) {
+  const dow = parse(date).getDay();
+  if (dow === 0) { ui.course = 'dom'; ui.cls = 'dom'; return; }
+  const c = CLASSES.tec.find(c => c.dow === dow);
+  if (c) { ui.course = 'tec'; ui.cls = c.k; }
+}
+autoPick(today);
+
+/* =========================================================
+   Navegación
+   ========================================================= */
+function setTab(tab) {
+  ui.tab = tab;
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + tab));
+  document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  render();
+  window.scrollTo({ top: 0 });
+}
+function render() {
+  renderHeader();
+  if (ui.tab === 'asis') renderAsis();
+  if (ui.tab === 'alum') renderAlum();
+  if (ui.tab === 'res') renderRes();
+  if (ui.tab === 'info') renderInfo();
+}
+function logoHtml(fallbackSize) {
+  return S.settings.logo ? `<img src="${S.settings.logo}" alt="Logo">` : 'M';
+}
+function renderHeader() {
+  $('#hdrLogo').innerHTML = logoHtml();
+  $('#hdrName').textContent = S.settings.name || 'Marañao Salsero Project';
+}
+
+/* =========================================================
+   ASISTENCIA / PAGOS
+   ========================================================= */
+const sessRec = sid => S.records.find(r => r.sid === sid && r.date === ui.date && r.course === ui.course && r.cls === ui.cls);
+
+function renderAsis() {
+  const cl = clsOf(ui.course, ui.cls);
+  const dow = parse(ui.date).getDay();
+  const mismatch = dow !== cl.dow;
+  $('#v-asis').innerHTML = `
+    <div class="card">
+      <div class="date-row">
+        <button class="icon-btn" data-act="day" data-d="-1" aria-label="Día anterior">‹</button>
+        <input type="date" class="input" id="asisDate" value="${ui.date}">
+        <button class="icon-btn" data-act="day" data-d="1" aria-label="Día siguiente">›</button>
+      </div>
+      <div class="seg" style="margin-bottom:10px">
+        <button data-act="course" data-c="tec" class="${ui.course === 'tec' ? 'on' : ''}">Curso Tec</button>
+        <button data-act="course" data-c="dom" class="${ui.course === 'dom' ? 'on' : ''}">Dominical</button>
+      </div>
+      <div class="chips">
+        ${CLASSES[ui.course].map(c => `<button class="chip ${c.k === ui.cls ? 'on' : ''}" data-act="cls" data-k="${c.k}">${esc(c.label)}</button>`).join('')}
+      </div>
+      <div class="sess-info">
+        <span>📅 <b>${esc(fdateLong(ui.date))}</b></span><span>·</span><span>🕗 ${esc(cl.time)}</span>
+      </div>
+      ${mismatch ? `<div class="warnline" style="margin-top:6px">⚠️ Esta clase normalmente es en ${DOW[cl.dow]}. Puedes registrarla igual (clase de reposición).</div>` : ''}
+    </div>
+    <div class="stats" id="asisStats"></div>
+    <div class="search">
+      <input class="input" id="asisQ" placeholder="🔍 Buscar alumno" value="${esc(ui.q)}" autocomplete="off">
+      <button class="btn gold" data-act="newStudent" style="flex:none">+ Alumno</button>
+    </div>
+    <div id="asisList"></div>`;
+  renderAsisList();
+}
+
+function badgeFor(r) {
+  if (!r || (!r.att && r.pay === 'pending')) return { cls: '', txt: 'Cobrar' };
+  if (r.pay === 'paid') return { cls: 'paid', txt: `✓ ${money(r.amount)} ${r.method === 'transfer' ? 'Transf.' : 'Efec.'}` };
+  if (r.pay === 'covered') return { cls: 'cov', txt: r.cover === 'pack' ? '★ Paquete' : '★ Mensual' };
+  return { cls: 'pend', txt: 'Pendiente' };
+}
+function subFor(st) {
+  const parts = [];
+  if (ui.course === 'tec') { const l = packLeft(st.id); if (l > 0) parts.push(`Paquete: ${l} clase${l === 1 ? '' : 's'} restante${l === 1 ? '' : 's'}`); else if (l < 0) parts.push('⚠️ Usó más clases que su paquete'); }
+  if (ui.course === 'dom' && hasMonthly(st.id, ui.date.slice(0, 7))) parts.push(`Mensualidad de ${MON[parse(ui.date).getMonth()]} pagada`);
+  if (!parts.length) parts.push(st.phone ? '📱 ' + st.phone : COURSE_NAME[st.course || 'ambos']);
+  return parts.join(' · ');
+}
+
+function renderAsisList() {
+  const sess = S.records.filter(r => r.date === ui.date && r.course === ui.course && r.cls === ui.cls);
+  const inSess = new Set(sess.map(r => r.sid));
+  const att = sess.filter(r => r.att).length;
+  const paid = sess.filter(r => r.pay === 'paid').reduce((a, r) => a + (Number(r.amount) || 0), 0);
+  const pend = sess.filter(r => r.att && r.pay === 'pending').length;
+  $('#asisStats').innerHTML = `
+    <div class="stat"><div class="n">${att}</div><div class="l">Asistieron</div></div>
+    <div class="stat g"><div class="n">${money(paid)}</div><div class="l">Cobrado</div></div>
+    <div class="stat ${pend ? 'w' : ''}"><div class="n">${pend}</div><div class="l">Pendientes</div></div>`;
+
+  const q = ui.q.trim().toLowerCase();
+  let list = sortedStudents();
+  const total = list.length;
+  if (!ui.showAll && !q) list = list.filter(s => !s.course || s.course === 'ambos' || s.course === ui.course || inSess.has(s.id));
+  if (q) list = list.filter(s => s.name.toLowerCase().includes(q) || (s.phone || '').includes(q));
+  const hidden = total - list.length;
+
+  let html = '';
+  if (!total) {
+    html = `<div class="empty"><div class="big">💃</div>Aún no tienes alumnos registrados.<br><br><button class="btn gold" data-act="newStudent">+ Registrar primer alumno</button></div>`;
+  } else if (!list.length) {
+    html = `<div class="empty">No hay alumnos que coincidan.</div>`;
+  } else {
+    html = list.map(st => {
+      const r = sessRec(st.id); const on = r && r.att; const b = badgeFor(r);
+      return `<div class="srow ${on ? 'on' : ''}">
+        <button class="chk" data-act="att" data-sid="${st.id}" aria-label="Marcar asistencia">✓</button>
+        <div class="sinfo" data-act="att" data-sid="${st.id}">
+          <div class="sname">${esc(st.name)}</div>
+          <div class="ssub">${esc(subFor(st))}</div>
+        </div>
+        <button class="badge ${b.cls}" data-act="pay" data-sid="${st.id}">${b.txt}</button>
+      </div>`;
+    }).join('');
+  }
+  if (total && !q) html += `<button class="linkbtn" data-act="toggleAll">${ui.showAll ? 'Mostrar solo alumnos de este curso' : `Mostrar todos los alumnos${hidden ? ` (+${hidden})` : ''}`}</button>`;
+  $('#asisList').innerHTML = html;
+}
+
+function autoCover(r) {
+  if (r.course === 'tec' && packLeft(r.sid) > 0) { r.pay = 'covered'; r.cover = 'pack'; }
+  else if (r.course === 'dom' && hasMonthly(r.sid, r.date.slice(0, 7))) { r.pay = 'covered'; r.cover = 'monthly'; }
+}
+function newRec(sid, date, course, cls, att) {
+  return { id: uid(), sid, date, course, cls, att, pay: 'pending', type: null, method: null, amount: 0, cover: null, ts: Date.now() };
+}
+function toggleAtt(sid) {
+  let r = sessRec(sid);
+  if (!r) { r = newRec(sid, ui.date, ui.course, ui.cls, true); autoCover(r); S.records.push(r); }
+  else if (!r.att) { r.att = true; if (r.pay === 'pending') autoCover(r); }
+  else {
+    if (r.pay === 'paid') {
+      if (!confirm('Este alumno tiene un pago registrado en esta clase.\n\n¿Quitar solo la asistencia? (El pago se conserva)')) return;
+      r.att = false;
+    } else S.records = S.records.filter(x => x !== r);
+  }
+  save(); renderAsisList();
+}
+
+/* ---------- Hoja de pago ---------- */
+let PAY = null;
+function openPay(sid, recId) {
+  const r = recId ? S.records.find(x => x.id === recId) : sessRec(sid);
+  const course = r ? r.course : ui.course, date = r ? r.date : ui.date, cls = r ? r.cls : ui.cls;
+  const type = r && r.type ? r.type : 'single';
+  PAY = { sid: r ? r.sid : sid, recId: r ? r.id : null, course, date, cls, type,
+          method: r && r.method ? r.method : 'cash',
+          amount: r && r.pay === 'paid' ? r.amount : priceOf(course, type),
+          att: r ? r.att : true };
+  renderPay();
+}
+function renderPay() {
+  const st = student(PAY.sid); if (!st) return;
+  const r = PAY.recId ? S.records.find(x => x.id === PAY.recId) : null;
+  const types = PAY.course === 'tec' ? ['single', 'pack'] : ['single', 'monthly'];
+  const cl = clsOf(PAY.course, PAY.cls);
+  let coverBtn = '';
+  if (!(r && r.pay === 'covered')) {
+    if (PAY.course === 'tec') { const l = packLeft(PAY.sid); if (l > 0) coverBtn = `<button class="btn outline block" data-act="payCover" style="margin-top:8px">★ Usar su paquete (le quedan ${l})</button>`; }
+    else if (hasMonthly(PAY.sid, PAY.date.slice(0, 7))) coverBtn = `<button class="btn outline block" data-act="payCover" style="margin-top:8px">★ Cubierto por mensualidad de ${MON[parse(PAY.date).getMonth()]}</button>`;
+  }
+  const status = r ? (r.pay === 'paid' ? `Pagado: ${TYPE_NAME[r.type] || ''} · ${METHOD_NAME[r.method] || ''}` : r.pay === 'covered' ? (r.cover === 'pack' ? 'Cubierto con paquete' : 'Cubierto con mensualidad') : 'Pago pendiente') : 'Sin registro';
+  openSheet(`
+    <h4>${esc(st.name)}</h4>
+    <div class="muted small">${COURSE_NAME[PAY.course]} · ${esc(cl.label)} · ${esc(fdate(PAY.date))}</div>
+    <div class="small" style="margin-top:6px;color:var(--gold2)">Estado actual: ${esc(status)}</div>
+    <div class="toggle-line" style="margin-top:6px"><span>Asistió a esta clase</span><button class="switch ${PAY.att ? 'on' : ''}" data-act="payAtt" aria-label="Asistió"></button></div>
+    <label class="lbl">Tipo de pago</label>
+    ${types.map(t => `<button class="opt ${PAY.type === t ? 'on' : ''}" data-act="payType" data-t="${t}"><span>${TYPE_NAME[t]}</span><span class="p">${money(priceOf(PAY.course, t))}</span></button>`).join('')}
+    <label class="lbl">Método de pago</label>
+    <div class="seg">
+      <button data-act="payMethod" data-m="cash" class="${PAY.method === 'cash' ? 'on' : ''}">💵 Efectivo</button>
+      <button data-act="payMethod" data-m="transfer" class="${PAY.method === 'transfer' ? 'on' : ''}">🏦 Transferencia</button>
+    </div>
+    <label class="lbl">Monto recibido (MXN)</label>
+    <input class="input" id="payAmt" type="number" inputmode="numeric" min="0" value="${Number(PAY.amount) || 0}">
+    ${PAY.type === 'pack' ? '<div class="small muted" style="margin-top:6px">El paquete da 3 clases. Si asistió hoy, se descuenta 1 y le quedan 2 para las siguientes.</div>' : ''}
+    ${PAY.type === 'monthly' ? `<div class="small muted" style="margin-top:6px">La mensualidad cubre todas las clases dominicales de ${MON[parse(PAY.date).getMonth()]}.</div>` : ''}
+    <button class="btn gold block" data-act="paySave" style="margin-top:16px">✓ Registrar pago</button>
+    ${coverBtn}
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" data-act="payPending">⏳ Pendiente</button>
+      <button class="btn" data-act="closeSheet">Cancelar</button>
+    </div>
+    ${r && r.pay !== 'pending' ? '<button class="btn danger block" data-act="payDelete" style="margin-top:8px">Eliminar pago</button>' : ''}
+  `);
+}
+function payRec() {
+  let r = PAY.recId ? S.records.find(x => x.id === PAY.recId) : null;
+  if (!r) { r = newRec(PAY.sid, PAY.date, PAY.course, PAY.cls, PAY.att); S.records.push(r); PAY.recId = r.id; }
+  r.att = PAY.att; return r;
+}
+function afterPay(msg) { save(); closeSheet(); render(); if (msg) toast(msg); }
+
+/* =========================================================
+   ALUMNOS
+   ========================================================= */
+function renderAlum() {
+  $('#v-alum').innerHTML = `
+    <div class="row" style="margin-bottom:10px">
+      <h2 class="grow" style="margin:4px">Alumnos <span class="muted" style="font-size:16px">(${S.students.length})</span></h2>
+      <button class="btn gold" data-act="newStudent">+ Nuevo</button>
+    </div>
+    <div class="search"><input class="input" id="alumQ" placeholder="🔍 Buscar por nombre o teléfono" value="${esc(ui.aq)}" autocomplete="off"></div>
+    <div id="alumList"></div>`;
+  renderAlumList();
+}
+function renderAlumList() {
+  const q = ui.aq.trim().toLowerCase();
+  const list = sortedStudents().filter(s => !q || s.name.toLowerCase().includes(q) || (s.phone || '').includes(q));
+  if (!S.students.length) { $('#alumList').innerHTML = `<div class="empty"><div class="big">🕺</div>Registra a tus alumnos con su nombre y, si quieres, su teléfono para escribirles por WhatsApp.<br><br><button class="btn gold" data-act="newStudent">+ Registrar alumno</button></div>`; return; }
+  if (!list.length) { $('#alumList').innerHTML = `<div class="empty">Sin resultados.</div>`; return; }
+  $('#alumList').innerHTML = list.map(st => {
+    const att = S.records.filter(r => r.sid === st.id && r.att).length;
+    const pend = S.records.filter(r => r.sid === st.id && r.att && r.pay === 'pending').length;
+    const pl = packLeft(st.id);
+    return `<div class="srow" data-act="editStudent" data-id="${st.id}" style="cursor:pointer">
+      <div class="avatar">${esc(initials(st.name))}</div>
+      <div class="sinfo">
+        <div class="sname">${esc(st.name)}</div>
+        <div class="ssub">${esc(COURSE_NAME[st.course || 'ambos'])} · ${att} asistencia${att === 1 ? '' : 's'}${pl > 0 ? ` · Paquete: ${pl}` : ''}${st.phone ? ' · 📱 ' + esc(st.phone) : ''}</div>
+      </div>
+      ${pend ? `<span class="tag" style="border-color:#6b4a12;color:var(--warn)">${pend} pend.</span>` : '<span style="color:var(--gold);font-size:22px">›</span>'}
+    </div>`;
+  }).join('');
+}
+let EDIT = null;
+function openStudent(id) {
+  const st = id ? student(id) : null;
+  EDIT = { id: st ? st.id : null, course: st ? (st.course || 'ambos') : (ui.tab === 'asis' ? ui.course : 'ambos') };
+  let hist = '';
+  if (st) {
+    const recs = S.records.filter(r => r.sid === st.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
+    hist = recs.length ? recs.map(r => `<div class="hist"><span>${esc(fdate(r.date))} · ${esc(clsOf(r.course, r.cls).name)}${r.att ? '' : ' (no asistió)'}</span><span>${r.pay === 'paid' ? `<b style="color:var(--ok)">${money(r.amount)}</b> ${r.method === 'transfer' ? 'Transf.' : 'Efec.'}` : r.pay === 'covered' ? '<span style="color:var(--gold2)">★ ' + (r.cover === 'pack' ? 'Paquete' : 'Mensual') + '</span>' : '<span style="color:var(--warn)">Pendiente</span>'}</span></div>`).join('') : '<div class="muted small">Sin registros todavía.</div>';
+  }
+  openSheet(`
+    <h4>${st ? 'Editar alumno' : 'Nuevo alumno'}</h4>
+    <label class="lbl">Nombre *</label>
+    <input class="input" id="stName" value="${esc(st ? st.name : '')}" placeholder="Ej. Ana López" autocomplete="off">
+    <label class="lbl">Teléfono / WhatsApp (opcional)</label>
+    <input class="input" id="stPhone" type="tel" inputmode="tel" value="${esc(st ? st.phone : '')}" placeholder="10 dígitos">
+    <label class="lbl">Curso</label>
+    <div class="seg" id="stCourse">
+      ${['tec', 'dom', 'ambos'].map(c => `<button data-act="stCourse" data-c="${c}" class="${EDIT.course === c ? 'on' : ''}">${c === 'tec' ? 'Tec' : c === 'dom' ? 'Dominical' : 'Ambos'}</button>`).join('')}
+    </div>
+    <label class="lbl">Notas (opcional)</label>
+    <input class="input" id="stNotes" value="${esc(st ? st.notes : '')}" placeholder="Nivel, observaciones…">
+    <button class="btn gold block" data-act="saveStudent" style="margin-top:16px">Guardar</button>
+    ${st ? `
+      <div class="btns" style="margin-top:8px">
+        <button class="btn" data-act="waStudent" data-id="${st.id}" ${st.phone ? '' : 'disabled style="opacity:.4"'}>💬 WhatsApp</button>
+        <button class="btn" data-act="reviewStudent" data-id="${st.id}">⭐ Pedir reseña</button>
+      </div>
+      <h3>Historial reciente</h3>${hist}
+      <button class="btn danger block" data-act="delStudent" data-id="${st.id}" style="margin-top:16px">Eliminar alumno</button>` : ''}
+  `);
+  if (!st) setTimeout(() => $('#stName') && $('#stName').focus(), 250);
+}
+
+/* =========================================================
+   RESUMEN
+   ========================================================= */
+function range() {
+  const t = new Date();
+  switch (ui.period) {
+    case 'today': return [today, today];
+    case 'week': { const d = new Date(t); const off = (d.getDay() + 6) % 7; d.setDate(d.getDate() - off); const e = new Date(d); e.setDate(d.getDate() + 6); return [ymd(d), ymd(e)]; }
+    case 'month': return [ymd(new Date(t.getFullYear(), t.getMonth(), 1)), ymd(new Date(t.getFullYear(), t.getMonth() + 1, 0))];
+    case 'prev': return [ymd(new Date(t.getFullYear(), t.getMonth() - 1, 1)), ymd(new Date(t.getFullYear(), t.getMonth(), 0))];
+    case 'all': return ['0000-00-00', '9999-99-99'];
+    default: return ui.from <= ui.to ? [ui.from, ui.to] : [ui.to, ui.from];
+  }
+}
+function renderRes() {
+  const [a, b] = range();
+  const inR = r => r.date >= a && r.date <= b;
+  const paid = S.records.filter(r => r.pay === 'paid' && inR(r));
+  const sum = arr => arr.reduce((x, r) => x + (Number(r.amount) || 0), 0);
+  const total = sum(paid), cash = sum(paid.filter(r => r.method === 'cash')), trans = sum(paid.filter(r => r.method === 'transfer'));
+  const tec = sum(paid.filter(r => r.course === 'tec')), dom = sum(paid.filter(r => r.course === 'dom'));
+  const attR = S.records.filter(r => r.att && inR(r));
+  const uniq = new Set(attR.map(r => r.sid)).size;
+  const cnt = t => paid.filter(r => r.type === t).length;
+
+  // Pendientes (todas las fechas), agrupados por alumno
+  const pendMap = {};
+  S.records.filter(r => r.att && r.pay === 'pending').forEach(r => { (pendMap[r.sid] = pendMap[r.sid] || []).push(r); });
+  const pendList = Object.entries(pendMap).map(([sid, recs]) => ({ st: student(sid), recs: recs.sort((x, y) => x.date.localeCompare(y.date)) })).filter(x => x.st).sort((x, y) => x.st.name.localeCompare(y.st.name, 'es'));
+  const pendTotal = pendList.reduce((x, p) => x + p.recs.reduce((y, r) => y + priceOf(r.course, 'single'), 0), 0);
+
+  const packs = sortedStudents().map(st => ({ st, l: packLeft(st.id) })).filter(x => x.l > 0);
+  const moves = [...paid].sort((x, y) => (y.date + y.ts).localeCompare(x.date + x.ts));
+  const periods = [['today', 'Hoy'], ['week', 'Esta semana'], ['month', 'Este mes'], ['prev', 'Mes anterior'], ['all', 'Todo'], ['custom', 'Personalizado']];
+  const pc = total ? (cash / total * 100) : 0;
+
+  $('#v-res').innerHTML = `
+    <h2>Resumen</h2>
+    <div class="chips" style="margin-bottom:10px">${periods.map(([k, l]) => `<button class="chip ${ui.period === k ? 'on' : ''}" data-act="period" data-p="${k}">${l}</button>`).join('')}</div>
+    ${ui.period === 'custom' ? `<div class="btns" style="margin-bottom:10px"><input type="date" class="input" id="rFrom" value="${ui.from}"><input type="date" class="input" id="rTo" value="${ui.to}"></div>` : ''}
+    <div class="total-card">
+      <div class="l">Total cobrado ${ui.period === 'all' ? '' : '· ' + esc(a === b ? fdate(a) : fdate(a) + ' – ' + fdate(b))}</div>
+      <div class="n">${money(total)} <span style="font-size:16px;color:var(--mut);font-weight:600">MXN</span></div>
+      <div class="split">
+        <div class="box"><div class="l">💵 EFECTIVO</div><div class="v">${money(cash)}</div></div>
+        <div class="box"><div class="l">🏦 TRANSFERENCIA</div><div class="v">${money(trans)}</div></div>
+      </div>
+      <div class="bar"><i style="width:${pc}%;background:var(--gold)"></i><i style="width:${total ? 100 - pc : 0}%;background:#f5f5f5"></i></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n">${attR.length}</div><div class="l">Asistencias</div></div>
+      <div class="stat"><div class="n">${uniq}</div><div class="l">Alumnos</div></div>
+      <div class="stat ${pendList.length ? 'w' : ''}"><div class="n">${pendList.length}</div><div class="l">Deben</div></div>
+    </div>
+    <div class="card">
+      <div class="line-item"><span class="grow">Curso Tec</span><span class="v">${money(tec)}</span></div>
+      <div class="line-item"><span class="grow">Curso Dominical</span><span class="v">${money(dom)}</span></div>
+      <div class="line-item"><span class="grow muted">Clases sueltas</span><span>${cnt('single')}</span></div>
+      <div class="line-item"><span class="grow muted">Paquetes de 3</span><span>${cnt('pack')}</span></div>
+      <div class="line-item"><span class="grow muted">Mensualidades</span><span>${cnt('monthly')}</span></div>
+    </div>
+
+    <h3>⏳ Faltan por pagar ${pendList.length ? `· aprox. ${money(pendTotal)}` : ''}</h3>
+    ${pendList.length ? pendList.map(p => `
+      <div class="item">
+        <div class="item-top">
+          <div class="avatar">${esc(initials(p.st.name))}</div>
+          <div class="grow"><div class="t">${esc(p.st.name)}</div>
+            <div class="s">${p.recs.map(r => esc(fdate(r.date)) + ' (' + (r.course === 'tec' ? 'Tec' : 'Dom') + ')').join(', ')}</div></div>
+        </div>
+        <div class="btns" style="margin-top:10px">
+          <button class="btn sm gold" data-act="payRec" data-id="${p.recs[0].id}">Cobrar ${esc(fdate(p.recs[0].date))}</button>
+          <button class="btn sm" data-act="remind" data-sid="${p.st.id}">💬 Recordar</button>
+        </div>
+      </div>`).join('') : '<div class="empty">🎉 Nadie tiene pagos pendientes.</div>'}
+
+    ${packs.length ? `<h3>★ Paquetes activos (Curso Tec)</h3><div class="card">${packs.map(x => `<div class="line-item"><span class="grow">${esc(x.st.name)}</span><span class="tag gold">${x.l} clase${x.l === 1 ? '' : 's'}</span></div>`).join('')}</div>` : ''}
+
+    <h3>Movimientos del periodo</h3>
+    ${moves.length ? `<div class="card">${moves.map(r => { const st = student(r.sid); return `<div class="line-item" data-act="payRec" data-id="${r.id}" style="cursor:pointer">
+        <div class="grow"><div style="font-weight:700">${esc(st ? st.name : 'Alumno eliminado')}</div><div class="small muted">${esc(fdate(r.date))} · ${TYPE_NAME[r.type] || ''} · ${METHOD_NAME[r.method] || ''}</div></div>
+        <span class="v" style="color:var(--gold2)">${money(r.amount)}</span></div>`; }).join('')}</div>` : '<div class="empty">Sin pagos en este periodo.</div>'}
+    <button class="btn outline block" data-act="csv" style="margin-top:12px">⬇️ Exportar periodo a Excel (CSV)</button>
+  `;
+}
+
+/* =========================================================
+   ACADEMIA / INFO
+   ========================================================= */
+const SOCIAL_IC = n => { n = (n || '').toLowerCase();
+  if (n.includes('insta')) return '📸'; if (n.includes('face')) return '👍'; if (n.includes('tik')) return '🎵';
+  if (n.includes('you')) return '▶️'; if (n.includes('whats')) return '💬'; if (n.includes('google') || n.includes('reseñ')) return '⭐';
+  if (n.includes('spot')) return '🎧'; return '🌐'; };
+
+function renderInfo() {
+  const s = S.settings; const p = s.prices;
+  const used = new Blob([localStorage.getItem(KEY) || '']).size;
+  $('#v-info').innerHTML = `
+    <div class="card logo-card">
+      <div class="logo-big" data-act="pickLogo">${logoHtml()}</div>
+      <div class="grow">
+        <div style="font-weight:800;font-size:18px;line-height:1.2">${esc(s.name)}</div>
+        <div class="small muted" style="margin:4px 0 10px">Logo de la academia</div>
+        <div class="row">
+          <button class="btn sm gold" data-act="pickLogo">${s.logo ? 'Cambiar' : 'Subir logo'}</button>
+          ${s.logo ? '<button class="btn sm danger" data-act="delLogo">Quitar</button>' : ''}
+        </div>
+      </div>
+    </div>
+    <label class="lbl">Nombre de la academia</label>
+    <input class="input" data-set="name" value="${esc(s.name)}">
+
+    <h3>💬 WhatsApp de contacto</h3>
+    <div class="card">
+      <input class="input" data-set="whatsapp" type="tel" inputmode="tel" placeholder="Ej. 55 1234 5678" value="${esc(s.whatsapp)}">
+      <div class="small muted" style="margin-top:6px">Si escribes 10 dígitos se agrega automáticamente la lada de México (+52).</div>
+      <div class="btns three" style="margin-top:10px">
+        <button class="btn sm" data-act="waOpen">Abrir</button>
+        <button class="btn sm" data-act="waCopy">Copiar</button>
+        <button class="btn sm" data-act="waQR">QR</button>
+      </div>
+    </div>
+
+    <h3>📍 Sedes</h3>
+    ${S.sedes.length ? S.sedes.map(x => `
+      <div class="item">
+        <div class="item-top"><div class="ic">📍</div><div class="grow"><div class="t">${esc(x.name || 'Sede')}</div><div class="s">${esc(x.address)}</div></div></div>
+        <div class="acts">
+          <button class="btn" data-act="sedeCopy" data-id="${x.id}">Copiar</button>
+          <button class="btn" data-act="sedeMap" data-id="${x.id}">Mapa</button>
+          <button class="btn" data-act="sedeShare" data-id="${x.id}">Enviar</button>
+          <button class="btn" data-act="sedeEdit" data-id="${x.id}">Editar</button>
+        </div>
+      </div>`).join('') : '<div class="empty">Agrega las direcciones de tus sedes para compartirlas fácilmente.</div>'}
+    <button class="btn outline block" data-act="sedeEdit">+ Agregar sede</button>
+
+    <h3>📲 Redes sociales</h3>
+    <div class="small muted" style="margin:-4px 4px 10px">Toca una red para copiar su enlace.</div>
+    ${S.socials.map(x => `
+      <div class="item">
+        <div class="item-top" data-act="socCopy" data-id="${x.id}" style="cursor:pointer"><div class="ic">${SOCIAL_IC(x.name)}</div><div class="grow"><div class="t">${esc(x.name)}</div><div class="s">${x.url ? esc(x.url) : '<i>Sin enlace — toca Editar</i>'}</div></div></div>
+        <div class="acts">
+          <button class="btn" data-act="socCopy" data-id="${x.id}">Copiar</button>
+          <button class="btn" data-act="socQR" data-id="${x.id}">QR</button>
+          <button class="btn" data-act="socOpen" data-id="${x.id}">Abrir</button>
+          <button class="btn" data-act="socEdit" data-id="${x.id}">Editar</button>
+        </div>
+      </div>`).join('')}
+    <button class="btn outline block" data-act="socEdit">+ Agregar red social</button>
+
+    <h3>⭐ Invitación a reseñas</h3>
+    <div class="card">
+      <label class="lbl" style="margin-top:0">Enlace para dejar reseña (Google, Facebook…)</label>
+      <input class="input" data-set="reviewUrl" type="url" placeholder="https://g.page/r/..." value="${esc(s.reviewUrl)}">
+      <label class="lbl">Mensaje (usa {nombre} y {link})</label>
+      <textarea class="input" data-set="reviewMsg">${esc(s.reviewMsg)}</textarea>
+      <button class="btn gold block" data-act="reviewWA" style="margin-top:12px">💬 Enviar invitación por WhatsApp</button>
+      <div class="btns" style="margin-top:8px">
+        <button class="btn" data-act="reviewCopy">Copiar mensaje</button>
+        <button class="btn" data-act="reviewQR">Ver QR</button>
+      </div>
+      <div class="small muted" style="margin-top:8px">Tip: también puedes pedir la reseña a un alumno específico desde su ficha en <b>Alumnos</b>.</div>
+    </div>
+
+    <h3>💲 Horarios y tarifas</h3>
+    <div class="card">
+      <div style="font-weight:800;color:var(--gold2)">Curso Tec</div>
+      <div class="small muted" style="margin:4px 0 8px">Lun Salsa · Mar Bachata · Mié Salsa — 8:00 pm</div>
+      <div class="btns">
+        <div><label class="lbl" style="margin-top:0">Clase suelta</label><input class="input" type="number" inputmode="numeric" data-price="tecSingle" value="${p.tecSingle}"></div>
+        <div><label class="lbl" style="margin-top:0">Paquete 3 clases</label><input class="input" type="number" inputmode="numeric" data-price="tecPack" value="${p.tecPack}"></div>
+      </div>
+      <div style="font-weight:800;color:var(--gold2);margin-top:16px">Curso Dominical</div>
+      <div class="small muted" style="margin:4px 0 8px">Domingo — 12:00 pm a 2:00 pm</div>
+      <div class="btns">
+        <div><label class="lbl" style="margin-top:0">Clase suelta</label><input class="input" type="number" inputmode="numeric" data-price="domSingle" value="${p.domSingle}"></div>
+        <div><label class="lbl" style="margin-top:0">Mensualidad</label><input class="input" type="number" inputmode="numeric" data-price="domMonthly" value="${p.domMonthly}"></div>
+      </div>
+    </div>
+
+    <h3>🛟 Respaldo de datos</h3>
+    <div class="card">
+      <div class="small muted">Tus datos se guardan solo en este celular. Haz un respaldo de vez en cuando (por ejemplo, mándatelo por WhatsApp o guárdalo en Drive) para no perder nada si cambias de teléfono o borras los datos del navegador.</div>
+      <div class="btns" style="margin-top:10px">
+        <button class="btn gold" data-act="backup">⬇️ Respaldar</button>
+        <button class="btn" data-act="restore">⬆️ Restaurar</button>
+      </div>
+      <div class="small muted" style="margin-top:10px">${S.students.length} alumnos · ${S.records.length} registros · ${(used / 1024).toFixed(1)} KB usados</div>
+    </div>
+    <div class="footer-note">Marañao Salsero Project · funciona sin internet</div>
+  `;
+}
+
+function openSede(id) {
+  const x = id ? S.sedes.find(s => s.id === id) : null;
+  openSheet(`
+    <h4>${x ? 'Editar sede' : 'Nueva sede'}</h4>
+    <label class="lbl">Nombre</label><input class="input" id="sdName" value="${esc(x ? x.name : '')}" placeholder="Ej. Sede Tec">
+    <label class="lbl">Dirección</label><textarea class="input" id="sdAddr" placeholder="Calle, número, colonia, ciudad">${esc(x ? x.address : '')}</textarea>
+    <label class="lbl">Enlace de Google Maps (opcional)</label><input class="input" id="sdMap" type="url" value="${esc(x ? x.map : '')}" placeholder="https://maps.app.goo.gl/...">
+    <div class="small muted" style="margin-top:6px">Si no pones enlace, el mapa se abre buscando la dirección.</div>
+    <button class="btn gold block" data-act="sedeSave" data-id="${x ? x.id : ''}" style="margin-top:16px">Guardar</button>
+    ${x ? `<button class="btn danger block" data-act="sedeDel" data-id="${x.id}" style="margin-top:8px">Eliminar sede</button>` : ''}
+  `);
+}
+const sedeMapUrl = x => x.map ? normUrl(x.map) : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.address || x.name);
+const sedeText = x => `📍 ${x.name || 'Sede'} — ${S.settings.name}\n${x.address}\n${sedeMapUrl(x)}`;
+
+function openSocial(id) {
+  const x = id ? S.socials.find(s => s.id === id) : null;
+  openSheet(`
+    <h4>${x ? 'Editar red social' : 'Nueva red social'}</h4>
+    <label class="lbl">Red social</label>
+    <input class="input" id="soName" value="${esc(x ? x.name : '')}" placeholder="Ej. Instagram">
+    <div class="chips" style="margin-top:8px">${['Instagram', 'Facebook', 'TikTok', 'YouTube', 'Google', 'Página web'].map(n => `<button class="chip" data-act="soPick" data-n="${n}">${n}</button>`).join('')}</div>
+    <label class="lbl">Enlace</label>
+    <input class="input" id="soUrl" type="url" value="${esc(x ? x.url : '')}" placeholder="https://instagram.com/tu_usuario">
+    <button class="btn gold block" data-act="socSave" data-id="${x ? x.id : ''}" style="margin-top:16px">Guardar</button>
+    ${x ? `<button class="btn danger block" data-act="socDel" data-id="${x.id}" style="margin-top:8px">Eliminar</button>` : ''}
+  `);
+}
+
+function reviewText(name) {
+  const link = normUrl(S.settings.reviewUrl);
+  let t = S.settings.reviewMsg || '';
+  t = t.replace(/\{nombre\}/g, name || '').replace(/\{link\}/g, link);
+  t = t.replace(/¡Hola\s+!/, '¡Hola!').replace(/\s+,/g, ',');
+  if (link && !t.includes(link)) t += ' ' + link;
+  return t.trim();
+}
+function needReviewUrl() { if (!S.settings.reviewUrl.trim()) { toast('Primero agrega el enlace de reseñas en Academia'); return true; } return false; }
+
+/* =========================================================
+   Hoja inferior (modal)
+   ========================================================= */
+function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheetWrap').classList.add('open'); $('#sheet').scrollTop = 0; document.body.style.overflow = 'hidden'; }
+function closeSheet() { $('#sheetWrap').classList.remove('open'); document.body.style.overflow = ''; }
+$('#sheetWrap').addEventListener('click', e => { if (e.target.id === 'sheetWrap') closeSheet(); });
+
+/* =========================================================
+   Código QR (generador propio, sin internet)
+   ========================================================= */
+const QR = (() => {
+  const ECC = [-1,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28];
+  const NB  = [-1,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21,23,25,26,28,29,31,33,35,37,38,40,43,45,47,49];
+  const rawMods = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+  const dataCW = v => Math.floor(rawMods(v) / 8) - ECC[v] * NB[v];
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const rsDiv = d => { const r = new Array(d).fill(0); r[d - 1] = 1; let root = 1; for (let i = 0; i < d; i++) { for (let j = 0; j < d; j++) { r[j] = mul(r[j], root); if (j + 1 < d) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; };
+  const rsRem = (data, div) => { const r = new Array(div.length).fill(0); for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => r[i] ^= mul(c, f)); } return r; };
+  return function encode(text) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let v = 1; for (; v <= 40; v++) { if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= dataCW(v) * 8) break; }
+    if (v > 40) throw new Error('Texto demasiado largo para QR');
+    const bits = []; const push = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    push(4, 4); push(bytes.length, v < 10 ? 8 : 16); bytes.forEach(b => push(b, 8));
+    const cap = dataCW(v) * 8; push(0, Math.min(4, cap - bits.length)); push(0, (8 - bits.length % 8) % 8);
+    for (let p = 0xEC; bits.length < cap; p ^= 0xEC ^ 0x11) push(p, 8);
+    const data = []; for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; data.push(b); }
+    const nb = NB[v], el = ECC[v], raw = Math.floor(rawMods(v) / 8), nShort = nb - raw % nb, shortLen = Math.floor(raw / nb);
+    const div = rsDiv(el); const blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) { const dat = data.slice(k, k + shortLen - el + (i < nShort ? 0 : 1)); k += dat.length; const ecc = rsRem(dat, div); if (i < nShort) dat.push(0); blocks.push(dat.concat(ecc)); }
+    const all = []; for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== shortLen - el || j >= nShort) all.push(b[i]); });
+    const size = v * 4 + 17;
+    const M = [...Array(size)].map(() => new Array(size).fill(false));
+    const F = [...Array(size)].map(() => new Array(size).fill(false));
+    const set = (x, y, d) => { M[y][x] = d; F[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    const finder = (x, y) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)), xx = x + dx, yy = y + dy; if (xx >= 0 && xx < size && yy >= 0 && yy < size) set(xx, yy, d !== 2 && d !== 4); } };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    const al = []; if (v > 1) { const n = Math.floor(v / 7) + 2; const step = v === 32 ? 26 : Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2; al.push(6); for (let p = size - 7; al.length < n; p -= step) al.splice(1, 0, p); }
+    const na = al.length;
+    for (let i = 0; i < na; i++) for (let j = 0; j < na; j++) { if ((i === 0 && j === 0) || (i === 0 && j === na - 1) || (i === na - 1 && j === 0)) continue; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(al[i] + dx, al[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+    const fmt = mask => { const d = mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412; const g = i => ((b >>> i) & 1) !== 0;
+      for (let i = 0; i <= 5; i++) set(8, i, g(i)); set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, g(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, g(i)); for (let i = 8; i < 15; i++) set(8, size - 15 + i, g(i)); set(8, size - 8, true); };
+    fmt(0);
+    if (v >= 7) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = (v << 12) | r; for (let i = 0; i < 18; i++) { const bit = ((b >>> i) & 1) !== 0, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, bit); set(c, a, bit); } }
+    let bi = 0;
+    for (let right = size - 1; right >= 1; right -= 2) { if (right === 6) right = 5; for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) { const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert; if (!F[y][x] && bi < all.length * 8) { M[y][x] = ((all[bi >>> 3] >>> (7 - (bi & 7))) & 1) !== 0; bi++; } } }
+    const MF = [(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+    const apply = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && MF[m](x, y)) M[y][x] = !M[y][x]; };
+    const penalty = () => { let p = 0, dark = 0;
+      for (let y = 0; y < size; y++) { let run = 1; for (let x = 1; x < size; x++) { if (M[y][x] === M[y][x - 1]) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } }
+      for (let x = 0; x < size; x++) { let run = 1; for (let y = 1; y < size; y++) { if (M[y][x] === M[y - 1][x]) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } }
+      for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) p += 3; }
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (M[y][x]) dark++;
+      const t = size * size; p += (Math.ceil(Math.abs(dark * 20 - t * 10) / t) - 1) * 10; return p; };
+    let best = 0, bp = Infinity;
+    for (let m = 0; m < 8; m++) { apply(m); fmt(m); const pp = penalty(); if (pp < bp) { bp = pp; best = m; } apply(m); }
+    apply(best); fmt(best);
+    return { size, M };
+  };
+})();
+function drawQR(canvas, text) {
+  const { size, M } = QR(text); const q = 4, n = size + q * 2; const s = Math.max(4, Math.floor(640 / n));
+  canvas.width = canvas.height = n * s; const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#000';
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (M[y][x]) ctx.fillRect((x + q) * s, (y + q) * s, s, s);
+}
+let QRTEXT = '', QRTITLE = '';
+function showQR(title, text) {
+  if (!text) { toast('No hay enlace para generar el QR'); return; }
+  QRTEXT = text; QRTITLE = title;
+  openSheet(`
+    <h4 class="center">${esc(title)}</h4>
+    <div class="small muted center" style="word-break:break-all">${esc(text)}</div>
+    <div class="qrbox"><canvas id="qrCanvas"></canvas></div>
+    <div class="small muted center" style="margin-bottom:12px">Muestra esta pantalla a tus alumnos para que lo escaneen con la cámara.</div>
+    <div class="btns">
+      <button class="btn gold" data-act="qrShare">Compartir</button>
+      <button class="btn" data-act="qrSave">Descargar</button>
+    </div>
+    <button class="btn block" data-act="qrCopy" style="margin-top:8px">Copiar enlace</button>
+  `);
+  try { drawQR($('#qrCanvas'), text); } catch (e) { toast(e.message); }
+}
+function qrBlob() { return new Promise(res => $('#qrCanvas').toBlob(res, 'image/png')); }
+const fileSafe = s => (s || 'qr').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/* =========================================================
+   Acciones (delegación de eventos)
+   ========================================================= */
+const ACT = {
+  tab: b => setTab(b.dataset.tab),
+  day: b => { const d = parse(ui.date); d.setDate(d.getDate() + Number(b.dataset.d)); ui.date = ymd(d); autoPick(ui.date); renderAsis(); },
+  course: b => { ui.course = b.dataset.c; const m = CLASSES[ui.course].find(c => c.dow === parse(ui.date).getDay()); ui.cls = (m || CLASSES[ui.course][0]).k; renderAsis(); },
+  cls: b => { ui.cls = b.dataset.k; renderAsis(); },
+  toggleAll: () => { ui.showAll = !ui.showAll; renderAsisList(); },
+  att: b => toggleAtt(b.dataset.sid),
+  pay: b => openPay(b.dataset.sid),
+  payRec: b => openPay(null, b.dataset.id),
+  payAtt: () => { PAY.amount = Number($('#payAmt').value) || 0; PAY.att = !PAY.att; renderPay(); },
+  payType: b => { PAY.type = b.dataset.t; PAY.amount = priceOf(PAY.course, PAY.type); renderPay(); },
+  payMethod: b => { PAY.amount = Number($('#payAmt').value) || 0; PAY.method = b.dataset.m; renderPay(); },
+  paySave: () => {
+    const amt = Number($('#payAmt').value);
+    if (!(amt >= 0)) { toast('Monto inválido'); return; }
+    const r = payRec(); Object.assign(r, { pay: 'paid', type: PAY.type, method: PAY.method, amount: amt, cover: null, ts: Date.now() });
+    afterPay(`Pago registrado: ${money(amt)} ${METHOD_NAME[PAY.method].toLowerCase()} ✓`);
+  },
+  payCover: () => { const r = payRec(); r.att = true; Object.assign(r, { pay: 'covered', cover: PAY.course === 'tec' ? 'pack' : 'monthly', type: null, method: null, amount: 0 }); afterPay('Clase cubierta ★'); },
+  payPending: () => {
+    const r = payRec(); Object.assign(r, { pay: 'pending', type: null, method: null, amount: 0, cover: null });
+    if (!r.att) S.records = S.records.filter(x => x !== r);
+    afterPay(r.att ? 'Marcado como pendiente' : 'Registro eliminado');
+  },
+  payDelete: () => {
+    if (!confirm('¿Eliminar este pago?')) return;
+    const r = S.records.find(x => x.id === PAY.recId); if (!r) return closeSheet();
+    if (r.att) Object.assign(r, { pay: 'pending', type: null, method: null, amount: 0, cover: null });
+    else S.records = S.records.filter(x => x !== r);
+    afterPay('Pago eliminado');
+  },
+  closeSheet: () => closeSheet(),
+  newStudent: () => openStudent(null),
+  editStudent: b => openStudent(b.dataset.id),
+  stCourse: b => { EDIT.course = b.dataset.c; document.querySelectorAll('#stCourse button').forEach(x => x.classList.toggle('on', x === b)); },
+  saveStudent: () => {
+    const name = $('#stName').value.trim(); if (!name) { toast('Escribe el nombre del alumno'); $('#stName').focus(); return; }
+    const data = { name, phone: $('#stPhone').value.trim(), course: EDIT.course, notes: $('#stNotes').value.trim() };
+    if (EDIT.id) Object.assign(student(EDIT.id), data);
+    else S.students.push({ id: uid(), createdAt: Date.now(), ...data });
+    save(); closeSheet(); render(); toast(EDIT.id ? 'Alumno actualizado ✓' : `${name} registrado ✓`);
+  },
+  delStudent: b => {
+    const st = student(b.dataset.id); const n = S.records.filter(r => r.sid === st.id).length;
+    if (!confirm(`¿Eliminar a ${st.name}?${n ? `\n\nTambién se borrarán sus ${n} registros de asistencia y pagos.` : ''}`)) return;
+    S.students = S.students.filter(s => s.id !== st.id); S.records = S.records.filter(r => r.sid !== st.id);
+    save(); closeSheet(); render(); toast('Alumno eliminado');
+  },
+  waStudent: b => { const st = student(b.dataset.id); if (st.phone) openUrl(waLink(st.phone, `Hola ${st.name.split(' ')[0]} 👋`)); },
+  reviewStudent: b => { if (needReviewUrl()) return; const st = student(b.dataset.id); const t = reviewText(st.name.split(' ')[0]); if (st.phone) openUrl(waLink(st.phone, t)); else { copy(t, 'Sin teléfono: mensaje copiado ✓'); } },
+  remind: b => {
+    const st = student(b.dataset.sid); const recs = S.records.filter(r => r.sid === st.id && r.att && r.pay === 'pending').sort((x, y) => x.date.localeCompare(y.date));
+    const t = `Hola ${st.name.split(' ')[0]} 👋, te saluda ${S.settings.name}. Te recordamos que tienes pendiente el pago de ${recs.length} clase${recs.length === 1 ? '' : 's'} (${recs.map(r => fdate(r.date)).join(', ')}). Puedes pagar en efectivo o por transferencia. ¡Gracias! 💃🕺`;
+    if (st.phone) openUrl(waLink(st.phone, t)); else copy(t, 'Sin teléfono: mensaje copiado ✓');
+  },
+  period: b => { ui.period = b.dataset.p; renderRes(); },
+  csv: () => {
+    const [a, b] = range(); const rows = S.records.filter(r => r.date >= a && r.date <= b).sort((x, y) => x.date.localeCompare(y.date));
+    if (!rows.length) { toast('No hay registros en este periodo'); return; }
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lines = [['Fecha', 'Alumno', 'Curso', 'Clase', 'Asistió', 'Estado', 'Tipo de pago', 'Método', 'Monto'].map(q).join(',')];
+    rows.forEach(r => { const st = student(r.sid); lines.push([r.date, st ? st.name : '(eliminado)', COURSE_NAME[r.course], clsOf(r.course, r.cls).label, r.att ? 'Sí' : 'No', r.pay === 'paid' ? 'Pagado' : r.pay === 'covered' ? (r.cover === 'pack' ? 'Cubierto (paquete)' : 'Cubierto (mensualidad)') : 'Pendiente', TYPE_NAME[r.type] || '', METHOD_NAME[r.method] || '', r.pay === 'paid' ? r.amount : 0].map(q).join(',')); });
+    download(`maranao-${a === '0000-00-00' ? 'todo' : a + '_' + b}.csv`, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  },
+  // Academia
+  pickLogo: () => $('#fileLogo').click(),
+  delLogo: () => { if (!confirm('¿Quitar el logo?')) return; S.settings.logo = ''; save(); render(); },
+  waOpen: () => { if (!digits(S.settings.whatsapp)) return toast('Escribe primero el número'); openUrl(waLink(S.settings.whatsapp)); },
+  waCopy: () => { if (!digits(S.settings.whatsapp)) return toast('Escribe primero el número'); copy(waLink(S.settings.whatsapp), 'Enlace de WhatsApp copiado ✓'); },
+  waQR: () => { if (!digits(S.settings.whatsapp)) return toast('Escribe primero el número'); showQR('WhatsApp de contacto', waLink(S.settings.whatsapp)); },
+  sedeEdit: b => openSede(b.dataset.id),
+  sedeSave: b => {
+    const data = { name: $('#sdName').value.trim(), address: $('#sdAddr').value.trim(), map: $('#sdMap').value.trim() };
+    if (!data.address && !data.map) { toast('Escribe la dirección'); return; }
+    if (b.dataset.id) Object.assign(S.sedes.find(s => s.id === b.dataset.id), data); else S.sedes.push({ id: uid(), ...data });
+    save(); closeSheet(); render(); toast('Sede guardada ✓');
+  },
+  sedeDel: b => { if (!confirm('¿Eliminar esta sede?')) return; S.sedes = S.sedes.filter(s => s.id !== b.dataset.id); save(); closeSheet(); render(); },
+  sedeCopy: b => { const x = S.sedes.find(s => s.id === b.dataset.id); copy(x.address || sedeMapUrl(x), 'Dirección copiada ✓'); },
+  sedeMap: b => openUrl(sedeMapUrl(S.sedes.find(s => s.id === b.dataset.id))),
+  sedeShare: b => { const x = S.sedes.find(s => s.id === b.dataset.id); const t = sedeText(x); if (navigator.share) navigator.share({ text: t }).catch(() => {}); else openUrl(waLink('', t)); },
+  socEdit: b => openSocial(b.dataset.id),
+  soPick: b => { $('#soName').value = b.dataset.n; },
+  socSave: b => {
+    const data = { name: $('#soName').value.trim() || 'Red social', url: normUrl($('#soUrl').value) };
+    if (b.dataset.id) Object.assign(S.socials.find(s => s.id === b.dataset.id), data); else S.socials.push({ id: uid(), ...data });
+    save(); closeSheet(); render(); toast('Guardado ✓');
+  },
+  socDel: b => { if (!confirm('¿Eliminar esta red social?')) return; S.socials = S.socials.filter(s => s.id !== b.dataset.id); save(); closeSheet(); render(); },
+  socCopy: b => { const x = S.socials.find(s => s.id === b.dataset.id); if (!x.url) { openSocial(x.id); return; } copy(x.url, `Enlace de ${x.name} copiado ✓`); },
+  socOpen: b => { const x = S.socials.find(s => s.id === b.dataset.id); if (!x.url) return toast('Agrega primero el enlace'); openUrl(x.url); },
+  socQR: b => { const x = S.socials.find(s => s.id === b.dataset.id); if (!x.url) return toast('Agrega primero el enlace'); showQR(x.name, x.url); },
+  reviewWA: () => { if (needReviewUrl()) return; openUrl(waLink('', reviewText(''))); },
+  reviewCopy: () => { if (needReviewUrl()) return; copy(reviewText(''), 'Mensaje copiado ✓'); },
+  reviewQR: () => { if (needReviewUrl()) return; showQR('Déjanos tu reseña ⭐', normUrl(S.settings.reviewUrl)); },
+  qrCopy: () => copy(QRTEXT, 'Enlace copiado ✓'),
+  qrSave: async () => download(`qr-${fileSafe(QRTITLE)}.png`, await qrBlob()),
+  qrShare: async () => {
+    const blob = await qrBlob(); const file = new File([blob], `qr-${fileSafe(QRTITLE)}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: QRTITLE, text: QRTEXT }).catch(() => {}); }
+    else if (navigator.share) { navigator.share({ title: QRTITLE, text: QRTEXT }).catch(() => {}); }
+    else download(file.name, blob);
+  },
+  backup: () => {
+    const name = `respaldo-maranao-${today}.json`; const json = JSON.stringify(S);
+    const file = new File([json], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'Respaldo Marañao' }).catch(() => download(name, json, 'application/json'));
+    else download(name, json, 'application/json');
+  },
+  restore: () => $('#fileImport').click(),
+  install: async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; $('#installBtn').style.display = 'none'; }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const fn = ACT[b.dataset.act]; if (fn) { e.preventDefault(); fn(b, e); }
+});
+
+/* Entradas de texto */
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'asisQ') { ui.q = t.value; renderAsisList(); }
+  if (t.id === 'alumQ') { ui.aq = t.value; renderAlumList(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'asisDate' && t.value) { ui.date = t.value; autoPick(ui.date); renderAsis(); }
+  if (t.id === 'rFrom' && t.value) { ui.from = t.value; renderRes(); }
+  if (t.id === 'rTo' && t.value) { ui.to = t.value; renderRes(); }
+  if (t.dataset.set) { S.settings[t.dataset.set] = t.value; save(); renderHeader(); toast('Guardado ✓'); }
+  if (t.dataset.price) { const v = Number(t.value); if (v >= 0) { S.settings.prices[t.dataset.price] = v; save(); toast('Precio actualizado ✓'); } }
+});
+
+/* Logo: se redimensiona para ocupar poco espacio */
+$('#fileLogo').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const img = new Image(); const url = URL.createObjectURL(f);
+  img.onload = () => {
+    const max = 400, k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    let d = c.toDataURL('image/webp', 0.9); if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/png');
+    S.settings.logo = d; save(); render(); URL.revokeObjectURL(url); toast('Logo guardado ✓');
+  };
+  img.onerror = () => toast('No se pudo leer la imagen');
+  img.src = url;
+});
+/* Restaurar respaldo */
+$('#fileImport').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!d || !Array.isArray(d.students) || !Array.isArray(d.records)) throw new Error();
+      if (!confirm(`El respaldo tiene ${d.students.length} alumnos y ${d.records.length} registros.\n\nSe reemplazarán los datos actuales de este celular. ¿Continuar?`)) return;
+      S = merge(d); save(); render(); toast('Respaldo restaurado ✓');
+    } catch (_) { toast('Archivo de respaldo no válido'); }
+  };
+  rd.readAsText(f);
+});
+
+/* PWA: instalación y modo sin conexión */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; $('#installBtn').style.display = 'inline-flex'; });
+window.addEventListener('appinstalled', () => { $('#installBtn').style.display = 'none'; toast('¡App instalada! 🎉'); });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+render();
+</script>
+</body>
+</html>
