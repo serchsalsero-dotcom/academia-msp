@@ -297,11 +297,32 @@ function save() {
 const P = () => S.settings.prices;
 const priceOf = type => type === 'monthly' ? P().domMonthly : P().domSingle;
 const student = id => S.students.find(s => s.id === id);
-const sortedStudents = () => [...S.students].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+const sundayStudents = () => S.students.filter(s => !isOld(s));
+const sortedStudents = () => sundayStudents().sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
 /* Solo se trabaja con registros de domingo; los de otros cursos no se muestran ni se borran (van en el respaldo). */
 const domRecs = () => S.records.filter(r => r.course === 'dom');
-const isOld = st => st.course === 'tec';
+/* Alumno que solo era de otro curso: nunca ha tomado clase de domingo. */
+const isOld = st => st.course === 'tec' && !S.records.some(r => r.sid === st.id && r.course === 'dom');
+/* Limpieza definitiva de lo que no es de domingo (con confirmación, porque no se puede deshacer). */
+function askPurge() {
+  const gone = S.students.filter(isOld), recs = S.records.filter(r => r.course !== 'dom');
+  if (!gone.length && !recs.length) { // sin nada que borrar: solo se normaliza el curso
+    if (S.students.some(s => s.course !== 'dom')) { S.students.forEach(s => { s.course = 'dom'; }); save(); }
+    return;
+  }
+  openSheet(`
+    <h4>Eliminar información del Curso Tec</h4>
+    <div class="muted" style="margin:6px 0 12px">La app ahora es solo de domingos. Se eliminará de este celular:</div>
+    <div class="card">
+      <div class="line-item"><span class="grow">Alumnos que solo eran del Tec</span><span class="v">${gone.length}</span></div>
+      <div class="line-item"><span class="grow">Asistencias y pagos del Tec</span><span class="v">${recs.length}</span></div>
+      ${gone.length ? `<div class="small muted" style="padding-top:10px">${esc([...gone].sort((a, b) => a.name.localeCompare(b.name, 'es')).map(s => s.name).join(', '))}</div>` : ''}
+    </div>
+    <div class="small" style="margin-bottom:12px">✓ Se conservan tus ${S.students.length - gone.length} alumnos de domingo y sus ${domRecs().length} registros.<br><span class="warnline">⚠️ Esto no se puede deshacer.</span></div>
+    <button class="btn danger block" data-act="purge">Eliminar todo lo del Tec</button>
+    <div class="btns" style="margin-top:8px"><button class="btn" data-act="backup">⬇️ Respaldar antes</button><button class="btn" data-act="closeSheet">Ahora no</button></div>`);
+}
 const hasMonthly = (sid, month) => S.records.some(r => r.sid === sid && r.course === 'dom' && r.pay === 'paid' && r.type === 'monthly' && r.date.slice(0, 7) === month);
 /* La mensualidad cubre todos los domingos del mes, también los que quedaron pendientes antes de pagarla. */
 function syncMonth(sid, month) {
@@ -326,7 +347,7 @@ function sundaysOf(month) {
    ========================================================= */
 const today = ymd(new Date());
 const thisSunday = nearSunday(today);
-const ui = { tab: 'asis', date: thisSunday, course: 'dom', cls: 'dom', showAll: false, q: '', aq: '', period: 'month', from: today, to: today, month: thisSunday.slice(0, 7) };
+const ui = { tab: 'asis', date: thisSunday, course: 'dom', cls: 'dom', q: '', aq: '', period: 'month', from: today, to: today, month: thisSunday.slice(0, 7) };
 
 /* =========================================================
    Navegación
@@ -402,7 +423,6 @@ function subFor(st) {
 
 function renderAsisList() {
   const sess = S.records.filter(r => r.date === ui.date && r.course === ui.course && r.cls === ui.cls);
-  const inSess = new Set(sess.map(r => r.sid));
   const att = sess.filter(r => r.att).length;
   const paid = sess.filter(r => r.pay === 'paid').reduce((a, r) => a + (Number(r.amount) || 0), 0);
   const pend = sess.filter(r => r.att && r.pay === 'pending').length;
@@ -414,9 +434,7 @@ function renderAsisList() {
   const q = ui.q.trim().toLowerCase();
   let list = sortedStudents();
   const total = list.length;
-  if (!ui.showAll && !q) list = list.filter(s => !isOld(s) || inSess.has(s.id));
   if (q) list = list.filter(s => s.name.toLowerCase().includes(q) || (s.phone || '').includes(q));
-  const hidden = total - list.length;
 
   let html = '';
   if (!total) {
@@ -436,7 +454,6 @@ function renderAsisList() {
       </div>`;
     }).join('');
   }
-  if (!q && (hidden || (ui.showAll && S.students.some(isOld)))) html += `<button class="linkbtn" data-act="toggleAll">${ui.showAll ? 'Quitar de la lista a los ocultos' : `Ver alumnos ocultos (${hidden})`}</button>`;
   $('#asisList').innerHTML = html;
 }
 
@@ -456,7 +473,6 @@ function toggleAtt(sid) {
       r.att = false;
     } else S.records = S.records.filter(x => x !== r);
   }
-  const st = student(sid); if (st && isOld(st) && sessRec(sid)) st.course = 'dom'; // ya toma clase de domingo
   save(); renderAsisList();
 }
 
@@ -517,7 +533,7 @@ function afterPay(msg) { save(); closeSheet(); render(); if (msg) toast(msg); }
 function renderAlum() {
   $('#v-alum').innerHTML = `
     <div class="row" style="margin-bottom:10px">
-      <h2 class="grow" style="margin:4px">Alumnos <span class="muted" style="font-size:16px">(${S.students.length})</span></h2>
+      <h2 class="grow" style="margin:4px">Alumnos <span class="muted" style="font-size:16px">(${sundayStudents().length})</span></h2>
       <button class="btn gold" data-act="newStudent">+ Nuevo</button>
     </div>
     <div class="search"><input class="input" id="alumQ" placeholder="🔍 Buscar por nombre o teléfono" value="${esc(ui.aq)}" autocomplete="off"></div>
@@ -527,7 +543,7 @@ function renderAlum() {
 function renderAlumList() {
   const q = ui.aq.trim().toLowerCase();
   const list = sortedStudents().filter(s => !q || s.name.toLowerCase().includes(q) || (s.phone || '').includes(q));
-  if (!S.students.length) { $('#alumList').innerHTML = `<div class="empty"><div class="big">🕺</div>Registra a tus alumnos con su nombre y, si quieres, su teléfono para escribirles por WhatsApp.<br><br><button class="btn gold" data-act="newStudent">+ Registrar alumno</button></div>`; return; }
+  if (!sundayStudents().length) { $('#alumList').innerHTML = `<div class="empty"><div class="big">🕺</div>Registra a tus alumnos con su nombre y, si quieres, su teléfono para escribirles por WhatsApp.<br><br><button class="btn gold" data-act="newStudent">+ Registrar alumno</button></div>`; return; }
   if (!list.length) { $('#alumList').innerHTML = `<div class="empty">Sin resultados.</div>`; return; }
   $('#alumList').innerHTML = list.map(st => {
     const att = domRecs().filter(r => r.sid === st.id && r.att).length;
@@ -536,7 +552,7 @@ function renderAlumList() {
       <div class="avatar">${esc(initials(st.name))}</div>
       <div class="sinfo">
         <div class="sname">${esc(st.name)}</div>
-        <div class="ssub">${isOld(st) ? 'Oculto en la lista · ' : ''}${att} domingo${att === 1 ? '' : 's'}${st.phone ? ' · 📱 ' + esc(st.phone) : ''}</div>
+        <div class="ssub">${att} domingo${att === 1 ? '' : 's'}${st.phone ? ' · 📱 ' + esc(st.phone) : ''}</div>
       </div>
       ${pend ? `<span class="tag" style="border-color:#6b4a12;color:var(--warn)">${pend} pend.</span>` : '<span style="color:var(--gold);font-size:22px">›</span>'}
     </div>`;
@@ -589,8 +605,7 @@ function controlHtml() {
   const days = sundaysOf(ui.month), [y, m] = ui.month.split('-').map(Number);
   const recs = domRecs().filter(r => r.date.slice(0, 7) === ui.month);
   const given = new Set(recs.filter(r => r.att).map(r => r.date)); // domingos en que se pasó lista
-  const withRec = new Set(recs.map(r => r.sid));
-  const list = sortedStudents().filter(s => !isOld(s) || withRec.has(s.id));
+  const list = sortedStudents();
   const cell = (s, d) => {
     const r = recs.find(x => x.sid === s.id && x.date === d);
     if (r && r.att) return r.pay === 'pending' ? ['g-pend', '✓', 'asistió, debe'] : ['g-ok', '✓', 'asistió, pagado'];
@@ -768,9 +783,9 @@ function renderInfo() {
         <button class="btn gold" data-act="backup">⬇️ Respaldar</button>
         <button class="btn" data-act="restore">⬆️ Restaurar</button>
       </div>
-      <div class="small muted" style="margin-top:10px">${S.students.length} alumnos · ${domRecs().length} registros de domingo · ${(used / 1024).toFixed(1)} KB usados</div>
+      <div class="small muted" style="margin-top:10px">${sundayStudents().length} alumnos · ${domRecs().length} registros de domingo · ${(used / 1024).toFixed(1)} KB usados</div>
     </div>
-    <div class="footer-note">Clases de domingo · funciona sin internet · versión 4</div>
+    <div class="footer-note">Clases de domingo · funciona sin internet · versión 5</div>
   `;
 }
 
@@ -918,7 +933,6 @@ const ACT = {
   pickDay: b => { ui.date = b.dataset.date; renderAsis(); },
   goDay: b => { ui.date = b.dataset.date; setTab('asis'); },
   month: b => { const [y, m] = ui.month.split('-').map(Number); ui.month = ymd(new Date(y, m - 1 + Number(b.dataset.d), 1)).slice(0, 7); renderRes(); },
-  toggleAll: () => { ui.showAll = !ui.showAll; renderAsisList(); },
   att: b => toggleAtt(b.dataset.sid),
   pay: b => openPay(b.dataset.sid),
   payRec: b => openPay(null, b.dataset.id),
@@ -948,6 +962,12 @@ const ACT = {
     afterPay('Pago eliminado');
   },
   closeSheet: () => closeSheet(),
+  purge: () => {
+    S.students = S.students.filter(s => !isOld(s)); S.records = domRecs();
+    S.students.forEach(s => { s.course = 'dom'; });
+    delete S.settings.prices.tecSingle; delete S.settings.prices.tecPack;
+    save(); closeSheet(); render(); toast('Información del Tec eliminada ✓');
+  },
   newStudent: () => openStudent(null),
   editStudent: b => openStudent(b.dataset.id),
   saveStudent: () => {
@@ -1065,7 +1085,7 @@ $('#fileImport').addEventListener('change', e => {
       const d = JSON.parse(rd.result);
       if (!d || !Array.isArray(d.students) || !Array.isArray(d.records)) throw new Error();
       if (!confirm(`El respaldo tiene ${d.students.length} alumnos y ${d.records.length} registros.\n\nSe reemplazarán los datos actuales de este celular. ¿Continuar?`)) return;
-      S = merge(d); save(); render(); toast('Respaldo restaurado ✓');
+      S = merge(d); save(); render(); toast('Respaldo restaurado ✓'); askPurge();
     } catch (_) { toast('Archivo de respaldo no válido'); }
   };
   rd.readAsText(f);
@@ -1092,6 +1112,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ymd(new Date()) !== today) location.reload(); });
 
 render();
+askPurge();
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // Service worker: permite que la app abra sin internet.
-const CACHE = 'maranao-v4-domingos';
+const CACHE = 'maranao-v5-domingos';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './logo.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
