@@ -26,8 +26,8 @@ button{cursor:pointer}
 a{color:var(--gold2)}
 /* Header */
 .top{position:sticky;top:0;z-index:30;background:rgba(10,10,10,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
-.logo-sm{width:42px;height:42px;border-radius:12px;background:#000;border:1.5px solid var(--gold);display:grid;place-items:center;overflow:hidden;flex:none;color:var(--gold);font-weight:800;font-size:20px;font-family:Georgia,serif}
-.logo-sm img{width:100%;height:100%;object-fit:contain}
+.logo-sm{height:46px;max-width:112px;flex:none;cursor:pointer}
+.logo-sm img{height:100%;max-width:100%;object-fit:contain;display:block}
 .brand-name{font-weight:800;font-size:16px;letter-spacing:.2px;line-height:1.15}
 .brand-sub{font-size:12px;color:var(--gold);letter-spacing:1.5px;text-transform:uppercase}
 .top .grow{flex:1;min-width:0}
@@ -128,9 +128,9 @@ table.grid th:first-child,table.grid td:first-child{text-align:left;position:sti
 table.grid button{background:none;border:none;color:inherit;font:inherit;width:100%;min-height:44px;padding:0}
 .g-ok{color:var(--ok)}.g-pend{color:var(--warn)}.g-no{color:var(--bad)}.g-na{color:#555}
 /* Info */
-.logo-card{display:flex;align-items:center;gap:16px}
-.logo-big{width:96px;height:96px;border-radius:22px;background:#000;border:2px solid var(--gold);display:grid;place-items:center;overflow:hidden;flex:none;color:var(--gold);font-family:Georgia,serif;font-size:40px;font-weight:800}
-.logo-big img{width:100%;height:100%;object-fit:contain}
+.logo-card{text-align:center}
+.logo-big{height:140px;border-radius:16px;background:#000;border:1px solid var(--gold3);display:grid;place-items:center;overflow:hidden;padding:14px;cursor:pointer}
+.logo-big img{max-width:100%;max-height:112px;object-fit:contain;display:block}
 .item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:8px}
 .item-top{display:flex;align-items:center;gap:12px}
 .item .ic{width:44px;height:44px;border-radius:12px;background:#000;border:1px solid var(--gold3);display:grid;place-items:center;font-size:20px;flex:none}
@@ -172,9 +172,9 @@ nav.bottom .pill{padding:4px 18px;border-radius:999px;display:grid;place-items:c
 <body>
 
 <header class="top">
-  <div class="logo-sm" id="hdrLogo" data-act="tab" data-tab="info">M</div>
+  <div class="logo-sm" id="hdrLogo" data-act="tab" data-tab="info"><img src="logo.png" alt="Salsero Marañao Project"></div>
   <div class="grow">
-    <div class="brand-name" id="hdrName">Marañao Salsero Project</div>
+    <div class="brand-name" id="hdrName" hidden></div>
     <div class="brand-sub">Clases de domingo</div>
   </div>
   <button class="btn gold sm" id="installBtn" data-act="install">Instalar</button>
@@ -352,12 +352,14 @@ function render() {
   if (ui.tab === 'res') renderRes();
   if (ui.tab === 'info') renderInfo();
 }
-function logoHtml(fallbackSize) {
-  return S.settings.logo ? `<img src="${S.settings.logo}" alt="Logo">` : 'M';
+/* Logo oficial incluido en la app; si se sube otro desde Academia, se usa ese. */
+function logoHtml() {
+  return `<img src="${S.settings.logo || 'logo.png'}" alt="Logo de la academia">`;
 }
 function renderHeader() {
   $('#hdrLogo').innerHTML = logoHtml();
   $('#hdrName').textContent = S.settings.name || 'Marañao Salsero Project';
+  $('#hdrName').hidden = !S.settings.logo; // el logo oficial ya trae el nombre
 }
 
 /* =========================================================
@@ -696,13 +698,9 @@ function renderInfo() {
   $('#v-info').innerHTML = `
     <div class="card logo-card">
       <div class="logo-big" data-act="pickLogo">${logoHtml()}</div>
-      <div class="grow">
-        <div style="font-weight:800;font-size:18px;line-height:1.2">${esc(s.name)}</div>
-        <div class="small muted" style="margin:4px 0 10px">Logo de la academia</div>
-        <div class="row">
-          <button class="btn sm gold" data-act="pickLogo">${s.logo ? 'Cambiar' : 'Subir logo'}</button>
-          ${s.logo ? '<button class="btn sm danger" data-act="delLogo">Quitar</button>' : ''}
-        </div>
+      <div class="row" style="margin-top:12px;justify-content:center">
+        <button class="btn sm outline" data-act="pickLogo">Cambiar logo</button>
+        ${s.logo ? '<button class="btn sm" data-act="delLogo">Usar logo original</button>' : ''}
       </div>
     </div>
     <label class="lbl">Nombre de la academia</label>
@@ -987,7 +985,7 @@ const ACT = {
   csvOld: () => exportCsv(oldRecs(), 'maranao-historial-tec.csv'),
   // Academia
   pickLogo: () => $('#fileLogo').click(),
-  delLogo: () => { if (!confirm('¿Quitar el logo?')) return; S.settings.logo = ''; save(); render(); },
+  delLogo: () => { if (!confirm('¿Volver al logo original de la academia?')) return; S.settings.logo = ''; save(); render(); },
   waOpen: () => { if (!digits(S.settings.whatsapp)) return toast('Escribe primero el número'); openUrl(waLink(S.settings.whatsapp)); },
   waCopy: () => { if (!digits(S.settings.whatsapp)) return toast('Escribe primero el número'); copy(waLink(S.settings.whatsapp), 'Enlace de WhatsApp copiado ✓'); },
   waQR: () => { if (!digits(S.settings.whatsapp)) return toast('Escribe primero el número'); showQR('WhatsApp de contacto', waLink(S.settings.whatsapp)); },
