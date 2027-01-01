@@ -117,6 +117,16 @@ label.lbl{display:block;font-size:13px;color:var(--mut);margin:12px 2px 6px}
 .line-item{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line)}
 .line-item:last-child{border-bottom:none}
 .line-item .v{font-weight:800}
+/* Control mensual */
+.month-nav{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.month-nav b{flex:1;text-align:center;font-size:17px}
+.grid-wrap{overflow-x:auto}
+table.grid{width:100%;border-collapse:collapse;font-size:14px}
+table.grid th{font-size:12px;color:var(--gold);padding:6px 2px;font-weight:700}
+table.grid td{border-top:1px solid var(--line);text-align:center;height:46px;padding:0 2px;min-width:32px;font-weight:800}
+table.grid th:first-child,table.grid td:first-child{text-align:left;position:sticky;left:0;background:var(--card);max-width:110px;min-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;padding-right:6px}
+table.grid button{background:none;border:none;color:inherit;font:inherit;width:100%;min-height:44px;padding:0}
+.g-ok{color:var(--ok)}.g-pend{color:var(--warn)}.g-no{color:var(--bad)}.g-na{color:#555}
 /* Info */
 .logo-card{display:flex;align-items:center;gap:16px}
 .logo-big{width:96px;height:96px;border-radius:22px;background:#000;border:2px solid var(--gold);display:grid;place-items:center;overflow:hidden;flex:none;color:var(--gold);font-family:Georgia,serif;font-size:40px;font-weight:800}
@@ -165,7 +175,7 @@ nav.bottom .pill{padding:4px 18px;border-radius:999px;display:grid;place-items:c
   <div class="logo-sm" id="hdrLogo" data-act="tab" data-tab="info">M</div>
   <div class="grow">
     <div class="brand-name" id="hdrName">Marañao Salsero Project</div>
-    <div class="brand-sub">Academia de baile</div>
+    <div class="brand-sub">Clases de domingo</div>
   </div>
   <button class="btn gold sm" id="installBtn" data-act="install">Instalar</button>
 </header>
@@ -236,16 +246,17 @@ function download(name, content, mime) {
    Cursos y datos
    ========================================================= */
 const CLASSES = {
+  // El Curso Tec ya no se usa; se conserva solo para poder exportar registros antiguos.
   tec: [
     { k: 'lun', name: 'Salsa',   dow: 1, label: 'Lunes · Salsa',     time: '8:00 pm' },
     { k: 'mar', name: 'Bachata', dow: 2, label: 'Martes · Bachata',  time: '8:00 pm' },
     { k: 'mie', name: 'Salsa',   dow: 3, label: 'Miércoles · Salsa', time: '8:00 pm' }
   ],
   dom: [
-    { k: 'dom', name: 'Dominical', dow: 0, label: 'Domingo · Clase dominical', time: '12:00 pm – 2:00 pm' }
+    { k: 'dom', name: 'Dominical', dow: 0, label: 'Clase de domingo', time: '12:00 pm – 2:00 pm' }
   ]
 };
-const COURSE_NAME = { tec: 'Curso Tec', dom: 'Curso Dominical', ambos: 'Ambos cursos' };
+const COURSE_NAME = { tec: 'Curso Tec', dom: 'Clase de domingo' };
 const TYPE_NAME = { single: 'Clase suelta', pack: 'Paquete 3 clases', monthly: 'Mensualidad' };
 const METHOD_NAME = { cash: 'Efectivo', transfer: 'Transferencia' };
 const clsOf = (course, k) => CLASSES[course].find(c => c.k === k) || CLASSES[course][0];
@@ -290,38 +301,39 @@ function save() {
   catch (e) { toast('⚠️ No se pudo guardar: almacenamiento lleno'); }
 }
 const P = () => S.settings.prices;
-const priceOf = (course, type) => {
-  const p = P();
-  if (course === 'tec') return type === 'pack' ? p.tecPack : p.tecSingle;
-  return type === 'monthly' ? p.domMonthly : p.domSingle;
-};
+const priceOf = type => type === 'monthly' ? P().domMonthly : P().domSingle;
 const student = id => S.students.find(s => s.id === id);
 const sortedStudents = () => [...S.students].sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
-/* Créditos de paquete (Curso Tec) y mensualidad (Dominical) */
-function packLeft(sid) {
-  let bought = 0, used = 0;
-  for (const r of S.records) {
-    if (r.sid !== sid || r.course !== 'tec') continue;
-    if (r.pay === 'paid' && r.type === 'pack') bought += 3;
-    if (r.att && ((r.pay === 'paid' && r.type === 'pack') || (r.pay === 'covered' && r.cover === 'pack'))) used++;
-  }
-  return bought - used;
-}
+/* Solo se trabaja con los registros de domingo; los del Tec quedan guardados sin mostrarse. */
+const domRecs = () => S.records.filter(r => r.course === 'dom');
+const oldRecs = () => S.records.filter(r => r.course !== 'dom');
+const isOld = st => st.course === 'tec';
 const hasMonthly = (sid, month) => S.records.some(r => r.sid === sid && r.course === 'dom' && r.pay === 'paid' && r.type === 'monthly' && r.date.slice(0, 7) === month);
+/* La mensualidad cubre todos los domingos del mes, también los que quedaron pendientes antes de pagarla. */
+function syncMonth(sid, month) {
+  const ok = hasMonthly(sid, month);
+  domRecs().forEach(r => {
+    if (r.sid !== sid || r.date.slice(0, 7) !== month) return;
+    if (ok && r.att && r.pay === 'pending') { r.pay = 'covered'; r.cover = 'monthly'; }
+    if (!ok && r.pay === 'covered') { r.pay = 'pending'; r.cover = null; }
+  });
+}
+/* Domingos */
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const nearSunday = s => { const w = parse(s).getDay(); return addDays(s, w <= 3 ? -w : 7 - w); };
+function sundaysOf(month) {
+  const [y, m] = month.split('-').map(Number), out = [];
+  for (let d = new Date(y, m - 1, 1); d.getMonth() === m - 1; d.setDate(d.getDate() + 1)) if (d.getDay() === 0) out.push(ymd(d));
+  return out;
+}
 
 /* =========================================================
    Estado de la interfaz
    ========================================================= */
 const today = ymd(new Date());
-const ui = { tab: 'asis', date: today, course: 'tec', cls: 'lun', showAll: false, q: '', aq: '', period: 'month', from: today, to: today };
-function autoPick(date) {
-  const dow = parse(date).getDay();
-  if (dow === 0) { ui.course = 'dom'; ui.cls = 'dom'; return; }
-  const c = CLASSES.tec.find(c => c.dow === dow);
-  if (c) { ui.course = 'tec'; ui.cls = c.k; }
-}
-autoPick(today);
+const thisSunday = nearSunday(today);
+const ui = { tab: 'asis', date: thisSunday, course: 'dom', cls: 'dom', showAll: false, q: '', aq: '', period: 'month', from: today, to: today, month: thisSunday.slice(0, 7) };
 
 /* =========================================================
    Navegación
@@ -354,27 +366,22 @@ function renderHeader() {
 const sessRec = sid => S.records.find(r => r.sid === sid && r.date === ui.date && r.course === ui.course && r.cls === ui.cls);
 
 function renderAsis() {
-  const cl = clsOf(ui.course, ui.cls);
-  const dow = parse(ui.date).getDay();
-  const mismatch = dow !== cl.dow;
+  const cl = CLASSES.dom[0], month = ui.date.slice(0, 7);
+  const when = ui.date === today ? 'Hoy' : ui.date > today ? (ui.date === thisSunday ? 'Próximo domingo' : 'Fecha futura') : (ui.date === thisSunday ? 'Domingo pasado' : 'Fecha anterior');
   $('#v-asis').innerHTML = `
     <div class="card">
       <div class="date-row">
-        <button class="icon-btn" data-act="day" data-d="-1" aria-label="Día anterior">‹</button>
-        <input type="date" class="input" id="asisDate" value="${ui.date}">
-        <button class="icon-btn" data-act="day" data-d="1" aria-label="Día siguiente">›</button>
+        <button class="icon-btn" data-act="day" data-d="-7" aria-label="Domingo anterior">‹</button>
+        <input type="date" class="input" id="asisDate" value="${ui.date}" aria-label="Elegir domingo">
+        <button class="icon-btn" data-act="day" data-d="7" aria-label="Domingo siguiente">›</button>
       </div>
-      <div class="seg" style="margin-bottom:10px">
-        <button data-act="course" data-c="tec" class="${ui.course === 'tec' ? 'on' : ''}">Curso Tec</button>
-        <button data-act="course" data-c="dom" class="${ui.course === 'dom' ? 'on' : ''}">Dominical</button>
-      </div>
-      <div class="chips">
-        ${CLASSES[ui.course].map(c => `<button class="chip ${c.k === ui.cls ? 'on' : ''}" data-act="cls" data-k="${c.k}">${esc(c.label)}</button>`).join('')}
+      <div class="small muted" style="margin:0 2px 6px">Domingos de ${MON[parse(ui.date).getMonth()]}</div>
+      <div class="seg">
+        ${sundaysOf(month).map(d => `<button data-act="pickDay" data-date="${d}" class="${d === ui.date ? 'on' : ''}">${parse(d).getDate()}</button>`).join('')}
       </div>
       <div class="sess-info">
-        <span>📅 <b>${esc(fdateLong(ui.date))}</b></span><span>·</span><span>🕗 ${esc(cl.time)}</span>
+        <span>📅 <b>${esc(fdateLong(ui.date))}</b></span><span>·</span><span>🕛 ${esc(cl.time)}</span><span class="tag gold">${when}</span>
       </div>
-      ${mismatch ? `<div class="warnline" style="margin-top:6px">⚠️ Esta clase normalmente es en ${DOW[cl.dow]}. Puedes registrarla igual (clase de reposición).</div>` : ''}
     </div>
     <div class="stats" id="asisStats"></div>
     <div class="search">
@@ -388,14 +395,13 @@ function renderAsis() {
 function badgeFor(r) {
   if (!r || (!r.att && r.pay === 'pending')) return { cls: '', txt: 'Cobrar' };
   if (r.pay === 'paid') return { cls: 'paid', txt: `✓ ${money(r.amount)} ${r.method === 'transfer' ? 'Transf.' : 'Efec.'}` };
-  if (r.pay === 'covered') return { cls: 'cov', txt: r.cover === 'pack' ? '★ Paquete' : '★ Mensual' };
+  if (r.pay === 'covered') return { cls: 'cov', txt: '★ Mensual' };
   return { cls: 'pend', txt: 'Pendiente' };
 }
 function subFor(st) {
   const parts = [];
-  if (ui.course === 'tec') { const l = packLeft(st.id); if (l > 0) parts.push(`Paquete: ${l} clase${l === 1 ? '' : 's'} restante${l === 1 ? '' : 's'}`); else if (l < 0) parts.push('⚠️ Usó más clases que su paquete'); }
-  if (ui.course === 'dom' && hasMonthly(st.id, ui.date.slice(0, 7))) parts.push(`Mensualidad de ${MON[parse(ui.date).getMonth()]} pagada`);
-  if (!parts.length) parts.push(st.phone ? '📱 ' + st.phone : COURSE_NAME[st.course || 'ambos']);
+  if (hasMonthly(st.id, ui.date.slice(0, 7))) parts.push(`Mensualidad de ${MON[parse(ui.date).getMonth()]} pagada`);
+  if (!parts.length) parts.push(st.phone ? '📱 ' + st.phone : 'Sin mensualidad este mes');
   return parts.join(' · ');
 }
 
@@ -413,7 +419,7 @@ function renderAsisList() {
   const q = ui.q.trim().toLowerCase();
   let list = sortedStudents();
   const total = list.length;
-  if (!ui.showAll && !q) list = list.filter(s => !s.course || s.course === 'ambos' || s.course === ui.course || inSess.has(s.id));
+  if (!ui.showAll && !q) list = list.filter(s => !isOld(s) || inSess.has(s.id));
   if (q) list = list.filter(s => s.name.toLowerCase().includes(q) || (s.phone || '').includes(q));
   const hidden = total - list.length;
 
@@ -421,7 +427,7 @@ function renderAsisList() {
   if (!total) {
     html = `<div class="empty"><div class="big">💃</div>Aún no tienes alumnos registrados.<br><br><button class="btn gold" data-act="newStudent">+ Registrar primer alumno</button></div>`;
   } else if (!list.length) {
-    html = `<div class="empty">No hay alumnos que coincidan.</div>`;
+    html = `<div class="empty">${q ? 'No hay alumnos que coincidan.' : 'Aún no hay alumnos de domingo.'}</div>`;
   } else {
     html = list.map(st => {
       const r = sessRec(st.id); const on = r && r.att; const b = badgeFor(r);
@@ -435,13 +441,12 @@ function renderAsisList() {
       </div>`;
     }).join('');
   }
-  if (total && !q) html += `<button class="linkbtn" data-act="toggleAll">${ui.showAll ? 'Mostrar solo alumnos de este curso' : `Mostrar todos los alumnos${hidden ? ` (+${hidden})` : ''}`}</button>`;
+  if (!q && (hidden || (ui.showAll && S.students.some(isOld)))) html += `<button class="linkbtn" data-act="toggleAll">${ui.showAll ? 'Ocultar alumnos que solo eran del Tec' : `Ver alumnos que solo eran del Tec (${hidden})`}</button>`;
   $('#asisList').innerHTML = html;
 }
 
 function autoCover(r) {
-  if (r.course === 'tec' && packLeft(r.sid) > 0) { r.pay = 'covered'; r.cover = 'pack'; }
-  else if (r.course === 'dom' && hasMonthly(r.sid, r.date.slice(0, 7))) { r.pay = 'covered'; r.cover = 'monthly'; }
+  if (hasMonthly(r.sid, r.date.slice(0, 7))) { r.pay = 'covered'; r.cover = 'monthly'; }
 }
 function newRec(sid, date, course, cls, att) {
   return { id: uid(), sid, date, course, cls, att, pay: 'pending', type: null, method: null, amount: 0, cover: null, ts: Date.now() };
@@ -456,6 +461,7 @@ function toggleAtt(sid) {
       r.att = false;
     } else S.records = S.records.filter(x => x !== r);
   }
+  const st = student(sid); if (st && isOld(st) && sessRec(sid)) st.course = 'dom'; // ya toma clase de domingo
   save(); renderAsisList();
 }
 
@@ -467,28 +473,25 @@ function openPay(sid, recId) {
   const type = r && r.type ? r.type : 'single';
   PAY = { sid: r ? r.sid : sid, recId: r ? r.id : null, course, date, cls, type,
           method: r && r.method ? r.method : 'cash',
-          amount: r && r.pay === 'paid' ? r.amount : priceOf(course, type),
+          amount: r && r.pay === 'paid' ? r.amount : priceOf(type),
           att: r ? r.att : true };
   renderPay();
 }
 function renderPay() {
   const st = student(PAY.sid); if (!st) return;
   const r = PAY.recId ? S.records.find(x => x.id === PAY.recId) : null;
-  const types = PAY.course === 'tec' ? ['single', 'pack'] : ['single', 'monthly'];
-  const cl = clsOf(PAY.course, PAY.cls);
+  const types = ['single', 'monthly'], month = PAY.date.slice(0, 7), mon = MON[parse(PAY.date).getMonth()];
+  const already = S.records.some(x => x.id !== PAY.recId && x.sid === PAY.sid && x.course === 'dom' && x.pay === 'paid' && x.type === 'monthly' && x.date.slice(0, 7) === month);
   let coverBtn = '';
-  if (!(r && r.pay === 'covered')) {
-    if (PAY.course === 'tec') { const l = packLeft(PAY.sid); if (l > 0) coverBtn = `<button class="btn outline block" data-act="payCover" style="margin-top:8px">★ Usar su paquete (le quedan ${l})</button>`; }
-    else if (hasMonthly(PAY.sid, PAY.date.slice(0, 7))) coverBtn = `<button class="btn outline block" data-act="payCover" style="margin-top:8px">★ Cubierto por mensualidad de ${MON[parse(PAY.date).getMonth()]}</button>`;
-  }
-  const status = r ? (r.pay === 'paid' ? `Pagado: ${TYPE_NAME[r.type] || ''} · ${METHOD_NAME[r.method] || ''}` : r.pay === 'covered' ? (r.cover === 'pack' ? 'Cubierto con paquete' : 'Cubierto con mensualidad') : 'Pago pendiente') : 'Sin registro';
+  if (already && !(r && r.pay === 'covered')) coverBtn = `<button class="btn outline block" data-act="payCover" style="margin-top:8px">★ Cubierto por mensualidad de ${mon}</button>`;
+  const status = r ? (r.pay === 'paid' ? `Pagado: ${TYPE_NAME[r.type] || ''} · ${METHOD_NAME[r.method] || ''}` : r.pay === 'covered' ? 'Cubierto con mensualidad' : 'Pago pendiente') : 'Sin registro';
   openSheet(`
     <h4>${esc(st.name)}</h4>
-    <div class="muted small">${COURSE_NAME[PAY.course]} · ${esc(cl.label)} · ${esc(fdate(PAY.date))}</div>
+    <div class="muted small">Clase de domingo · ${esc(fdateLong(PAY.date))}</div>
     <div class="small" style="margin-top:6px;color:var(--gold2)">Estado actual: ${esc(status)}</div>
     <div class="toggle-line" style="margin-top:6px"><span>Asistió a esta clase</span><button class="switch ${PAY.att ? 'on' : ''}" data-act="payAtt" aria-label="Asistió"></button></div>
     <label class="lbl">Tipo de pago</label>
-    ${types.map(t => `<button class="opt ${PAY.type === t ? 'on' : ''}" data-act="payType" data-t="${t}"><span>${TYPE_NAME[t]}</span><span class="p">${money(priceOf(PAY.course, t))}</span></button>`).join('')}
+    ${types.map(t => `<button class="opt ${PAY.type === t ? 'on' : ''}" data-act="payType" data-t="${t}"><span>${TYPE_NAME[t]}</span><span class="p">${money(priceOf(t))}</span></button>`).join('')}
     <label class="lbl">Método de pago</label>
     <div class="seg">
       <button data-act="payMethod" data-m="cash" class="${PAY.method === 'cash' ? 'on' : ''}">💵 Efectivo</button>
@@ -496,8 +499,7 @@ function renderPay() {
     </div>
     <label class="lbl">Monto recibido (MXN)</label>
     <input class="input" id="payAmt" type="number" inputmode="numeric" min="0" value="${Number(PAY.amount) || 0}">
-    ${PAY.type === 'pack' ? '<div class="small muted" style="margin-top:6px">El paquete da 3 clases. Si asistió hoy, se descuenta 1 y le quedan 2 para las siguientes.</div>' : ''}
-    ${PAY.type === 'monthly' ? `<div class="small muted" style="margin-top:6px">La mensualidad cubre todas las clases dominicales de ${MON[parse(PAY.date).getMonth()]}.</div>` : ''}
+    ${PAY.type === 'monthly' ? `<div class="small ${already ? 'warnline' : 'muted'}" style="margin-top:6px">${already ? `⚠️ Ya pagó la mensualidad de ${mon}.` : `La mensualidad cubre todos los domingos de ${mon}, incluidos los que tenga pendientes.`}</div>` : ''}
     <button class="btn gold block" data-act="paySave" style="margin-top:16px">✓ Registrar pago</button>
     ${coverBtn}
     <div class="btns" style="margin-top:8px">
@@ -533,14 +535,13 @@ function renderAlumList() {
   if (!S.students.length) { $('#alumList').innerHTML = `<div class="empty"><div class="big">🕺</div>Registra a tus alumnos con su nombre y, si quieres, su teléfono para escribirles por WhatsApp.<br><br><button class="btn gold" data-act="newStudent">+ Registrar alumno</button></div>`; return; }
   if (!list.length) { $('#alumList').innerHTML = `<div class="empty">Sin resultados.</div>`; return; }
   $('#alumList').innerHTML = list.map(st => {
-    const att = S.records.filter(r => r.sid === st.id && r.att).length;
-    const pend = S.records.filter(r => r.sid === st.id && r.att && r.pay === 'pending').length;
-    const pl = packLeft(st.id);
+    const att = domRecs().filter(r => r.sid === st.id && r.att).length;
+    const pend = domRecs().filter(r => r.sid === st.id && r.att && r.pay === 'pending').length;
     return `<div class="srow" data-act="editStudent" data-id="${st.id}" style="cursor:pointer">
       <div class="avatar">${esc(initials(st.name))}</div>
       <div class="sinfo">
         <div class="sname">${esc(st.name)}</div>
-        <div class="ssub">${esc(COURSE_NAME[st.course || 'ambos'])} · ${att} asistencia${att === 1 ? '' : 's'}${pl > 0 ? ` · Paquete: ${pl}` : ''}${st.phone ? ' · 📱 ' + esc(st.phone) : ''}</div>
+        <div class="ssub">${isOld(st) ? 'Solo Tec (anterior) · ' : ''}${att} domingo${att === 1 ? '' : 's'}${st.phone ? ' · 📱 ' + esc(st.phone) : ''}</div>
       </div>
       ${pend ? `<span class="tag" style="border-color:#6b4a12;color:var(--warn)">${pend} pend.</span>` : '<span style="color:var(--gold);font-size:22px">›</span>'}
     </div>`;
@@ -549,11 +550,11 @@ function renderAlumList() {
 let EDIT = null;
 function openStudent(id) {
   const st = id ? student(id) : null;
-  EDIT = { id: st ? st.id : null, course: st ? (st.course || 'ambos') : (ui.tab === 'asis' ? ui.course : 'ambos') };
+  EDIT = { id: st ? st.id : null, course: st ? (st.course || 'dom') : 'dom' };
   let hist = '';
   if (st) {
-    const recs = S.records.filter(r => r.sid === st.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
-    hist = recs.length ? recs.map(r => `<div class="hist"><span>${esc(fdate(r.date))} · ${esc(clsOf(r.course, r.cls).name)}${r.att ? '' : ' (no asistió)'}</span><span>${r.pay === 'paid' ? `<b style="color:var(--ok)">${money(r.amount)}</b> ${r.method === 'transfer' ? 'Transf.' : 'Efec.'}` : r.pay === 'covered' ? '<span style="color:var(--gold2)">★ ' + (r.cover === 'pack' ? 'Paquete' : 'Mensual') + '</span>' : '<span style="color:var(--warn)">Pendiente</span>'}</span></div>`).join('') : '<div class="muted small">Sin registros todavía.</div>';
+    const recs = domRecs().filter(r => r.sid === st.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
+    hist = recs.length ? recs.map(r => `<div class="hist"><span>${esc(fdate(r.date))}${r.att ? '' : ' (no asistió)'}</span><span>${r.pay === 'paid' ? `<b style="color:var(--ok)">${money(r.amount)}</b> ${r.method === 'transfer' ? 'Transf.' : 'Efec.'}` : r.pay === 'covered' ? '<span style="color:var(--gold2)">★ ' + 'Mensual</span>' : '<span style="color:var(--warn)">Pendiente</span>'}</span></div>`).join('') : '<div class="muted small">Sin registros todavía.</div>';
   }
   openSheet(`
     <h4>${st ? 'Editar alumno' : 'Nuevo alumno'}</h4>
@@ -561,10 +562,6 @@ function openStudent(id) {
     <input class="input" id="stName" value="${esc(st ? st.name : '')}" placeholder="Ej. Ana López" autocomplete="off">
     <label class="lbl">Teléfono / WhatsApp (opcional)</label>
     <input class="input" id="stPhone" type="tel" inputmode="tel" value="${esc(st ? st.phone : '')}" placeholder="10 dígitos">
-    <label class="lbl">Curso</label>
-    <div class="seg" id="stCourse">
-      ${['tec', 'dom', 'ambos'].map(c => `<button data-act="stCourse" data-c="${c}" class="${EDIT.course === c ? 'on' : ''}">${c === 'tec' ? 'Tec' : c === 'dom' ? 'Dominical' : 'Ambos'}</button>`).join('')}
-    </div>
     <label class="lbl">Notas (opcional)</label>
     <input class="input" id="stNotes" value="${esc(st ? st.notes : '')}" placeholder="Nivel, observaciones…">
     <button class="btn gold block" data-act="saveStudent" style="margin-top:16px">Guardar</button>
@@ -585,38 +582,63 @@ function openStudent(id) {
 function range() {
   const t = new Date();
   switch (ui.period) {
-    case 'today': return [today, today];
-    case 'week': { const d = new Date(t); const off = (d.getDay() + 6) % 7; d.setDate(d.getDate() - off); const e = new Date(d); e.setDate(d.getDate() + 6); return [ymd(d), ymd(e)]; }
+    case 'sunday': return [thisSunday, thisSunday];
     case 'month': return [ymd(new Date(t.getFullYear(), t.getMonth(), 1)), ymd(new Date(t.getFullYear(), t.getMonth() + 1, 0))];
     case 'prev': return [ymd(new Date(t.getFullYear(), t.getMonth() - 1, 1)), ymd(new Date(t.getFullYear(), t.getMonth(), 0))];
     case 'all': return ['0000-00-00', '9999-99-99'];
     default: return ui.from <= ui.to ? [ui.from, ui.to] : [ui.to, ui.from];
   }
 }
+/* Cuadro del mes: alumnos × domingos */
+function controlHtml() {
+  const days = sundaysOf(ui.month), [y, m] = ui.month.split('-').map(Number);
+  const recs = domRecs().filter(r => r.date.slice(0, 7) === ui.month);
+  const given = new Set(recs.filter(r => r.att).map(r => r.date)); // domingos en que se pasó lista
+  const withRec = new Set(recs.map(r => r.sid));
+  const list = sortedStudents().filter(s => !isOld(s) || withRec.has(s.id));
+  const cell = (s, d) => {
+    const r = recs.find(x => x.sid === s.id && x.date === d);
+    if (r && r.att) return r.pay === 'pending' ? ['g-pend', '✓', 'asistió, debe'] : ['g-ok', '✓', 'asistió, pagado'];
+    if (!given.has(d) || (s.createdAt && ymd(new Date(s.createdAt)) > d)) return ['g-na', '·', 'sin registro'];
+    return ['g-no', '✗', 'faltó'];
+  };
+  return `<div class="card">
+    <div class="month-nav">
+      <button class="icon-btn" data-act="month" data-d="-1" aria-label="Mes anterior">‹</button>
+      <b>${MON[m - 1][0].toUpperCase() + MON[m - 1].slice(1)} ${y}</b>
+      <button class="icon-btn" data-act="month" data-d="1" aria-label="Mes siguiente">›</button>
+    </div>
+    ${list.length ? `<div class="grid-wrap"><table class="grid"><thead><tr><th>Alumno</th>${days.map(d => `<th>${parse(d).getDate()}</th>`).join('')}<th>Mens.</th></tr></thead><tbody>
+      ${list.map(s => `<tr><td>${esc(s.name)}</td>${days.map(d => { const c = cell(s, d); return `<td class="${c[0]}"><button data-act="goDay" data-date="${d}" aria-label="${esc(s.name)}, ${fdate(d)}: ${c[2]}">${c[1]}</button></td>`; }).join('')}<td class="${hasMonthly(s.id, ui.month) ? 'g-ok">★' : 'g-na">–'}</td></tr>`).join('')}
+      <tr><td class="muted">Asistieron</td>${days.map(d => `<td>${recs.filter(r => r.date === d && r.att).length}</td>`).join('')}<td></td></tr>
+    </tbody></table></div>
+    <div class="small muted" style="margin-top:10px"><span class="g-ok">✓</span> asistió y pagó · <span class="g-pend">✓</span> asistió y debe · <span class="g-no">✗</span> faltó · <span class="g-ok">★</span> mensualidad pagada. Toca un domingo para pasar lista.</div>` : '<div class="muted small center" style="padding:14px">Registra alumnos para ver su control de domingos.</div>'}
+  </div>`;
+}
 function renderRes() {
   const [a, b] = range();
   const inR = r => r.date >= a && r.date <= b;
-  const paid = S.records.filter(r => r.pay === 'paid' && inR(r));
+  const paid = domRecs().filter(r => r.pay === 'paid' && inR(r));
   const sum = arr => arr.reduce((x, r) => x + (Number(r.amount) || 0), 0);
   const total = sum(paid), cash = sum(paid.filter(r => r.method === 'cash')), trans = sum(paid.filter(r => r.method === 'transfer'));
-  const tec = sum(paid.filter(r => r.course === 'tec')), dom = sum(paid.filter(r => r.course === 'dom'));
-  const attR = S.records.filter(r => r.att && inR(r));
+  const attR = domRecs().filter(r => r.att && inR(r));
   const uniq = new Set(attR.map(r => r.sid)).size;
   const cnt = t => paid.filter(r => r.type === t).length;
 
   // Pendientes (todas las fechas), agrupados por alumno
   const pendMap = {};
-  S.records.filter(r => r.att && r.pay === 'pending').forEach(r => { (pendMap[r.sid] = pendMap[r.sid] || []).push(r); });
+  domRecs().filter(r => r.att && r.pay === 'pending').forEach(r => { (pendMap[r.sid] = pendMap[r.sid] || []).push(r); });
   const pendList = Object.entries(pendMap).map(([sid, recs]) => ({ st: student(sid), recs: recs.sort((x, y) => x.date.localeCompare(y.date)) })).filter(x => x.st).sort((x, y) => x.st.name.localeCompare(y.st.name, 'es'));
-  const pendTotal = pendList.reduce((x, p) => x + p.recs.reduce((y, r) => y + priceOf(r.course, 'single'), 0), 0);
+  const pendTotal = pendList.reduce((x, p) => x + p.recs.reduce((y, r) => y + priceOf('single'), 0), 0);
 
-  const packs = sortedStudents().map(st => ({ st, l: packLeft(st.id) })).filter(x => x.l > 0);
   const moves = [...paid].sort((x, y) => (y.date + y.ts).localeCompare(x.date + x.ts));
-  const periods = [['today', 'Hoy'], ['week', 'Esta semana'], ['month', 'Este mes'], ['prev', 'Mes anterior'], ['all', 'Todo'], ['custom', 'Personalizado']];
+  const periods = [['sunday', fdate(thisSunday)], ['month', 'Este mes'], ['prev', 'Mes anterior'], ['all', 'Todo'], ['custom', 'Personalizado']];
   const pc = total ? (cash / total * 100) : 0;
 
   $('#v-res').innerHTML = `
-    <h2>Resumen</h2>
+    <h2>Control del mes</h2>
+    ${controlHtml()}
+    <h2 style="margin-top:24px">Cobros</h2>
     <div class="chips" style="margin-bottom:10px">${periods.map(([k, l]) => `<button class="chip ${ui.period === k ? 'on' : ''}" data-act="period" data-p="${k}">${l}</button>`).join('')}</div>
     ${ui.period === 'custom' ? `<div class="btns" style="margin-bottom:10px"><input type="date" class="input" id="rFrom" value="${ui.from}"><input type="date" class="input" id="rTo" value="${ui.to}"></div>` : ''}
     <div class="total-card">
@@ -634,10 +656,7 @@ function renderRes() {
       <div class="stat ${pendList.length ? 'w' : ''}"><div class="n">${pendList.length}</div><div class="l">Deben</div></div>
     </div>
     <div class="card">
-      <div class="line-item"><span class="grow">Curso Tec</span><span class="v">${money(tec)}</span></div>
-      <div class="line-item"><span class="grow">Curso Dominical</span><span class="v">${money(dom)}</span></div>
       <div class="line-item"><span class="grow muted">Clases sueltas</span><span>${cnt('single')}</span></div>
-      <div class="line-item"><span class="grow muted">Paquetes de 3</span><span>${cnt('pack')}</span></div>
       <div class="line-item"><span class="grow muted">Mensualidades</span><span>${cnt('monthly')}</span></div>
     </div>
 
@@ -647,15 +666,13 @@ function renderRes() {
         <div class="item-top">
           <div class="avatar">${esc(initials(p.st.name))}</div>
           <div class="grow"><div class="t">${esc(p.st.name)}</div>
-            <div class="s">${p.recs.map(r => esc(fdate(r.date)) + ' (' + (r.course === 'tec' ? 'Tec' : 'Dom') + ')').join(', ')}</div></div>
+            <div class="s">${p.recs.map(r => esc(fdate(r.date))).join(', ')}</div></div>
         </div>
         <div class="btns" style="margin-top:10px">
           <button class="btn sm gold" data-act="payRec" data-id="${p.recs[0].id}">Cobrar ${esc(fdate(p.recs[0].date))}</button>
           <button class="btn sm" data-act="remind" data-sid="${p.st.id}">💬 Recordar</button>
         </div>
       </div>`).join('') : '<div class="empty">🎉 Nadie tiene pagos pendientes.</div>'}
-
-    ${packs.length ? `<h3>★ Paquetes activos (Curso Tec)</h3><div class="card">${packs.map(x => `<div class="line-item"><span class="grow">${esc(x.st.name)}</span><span class="tag gold">${x.l} clase${x.l === 1 ? '' : 's'}</span></div>`).join('')}</div>` : ''}
 
     <h3>Movimientos del periodo</h3>
     ${moves.length ? `<div class="card">${moves.map(r => { const st = student(r.sid); return `<div class="line-item" data-act="payRec" data-id="${r.id}" style="cursor:pointer">
@@ -745,13 +762,7 @@ function renderInfo() {
 
     <h3>💲 Horarios y tarifas</h3>
     <div class="card">
-      <div style="font-weight:800;color:var(--gold2)">Curso Tec</div>
-      <div class="small muted" style="margin:4px 0 8px">Lun Salsa · Mar Bachata · Mié Salsa — 8:00 pm</div>
-      <div class="btns">
-        <div><label class="lbl" style="margin-top:0">Clase suelta</label><input class="input" type="number" inputmode="numeric" data-price="tecSingle" value="${p.tecSingle}"></div>
-        <div><label class="lbl" style="margin-top:0">Paquete 3 clases</label><input class="input" type="number" inputmode="numeric" data-price="tecPack" value="${p.tecPack}"></div>
-      </div>
-      <div style="font-weight:800;color:var(--gold2);margin-top:16px">Curso Dominical</div>
+      <div style="font-weight:800;color:var(--gold2)">Clase de domingo</div>
       <div class="small muted" style="margin:4px 0 8px">Domingo — 12:00 pm a 2:00 pm</div>
       <div class="btns">
         <div><label class="lbl" style="margin-top:0">Clase suelta</label><input class="input" type="number" inputmode="numeric" data-price="domSingle" value="${p.domSingle}"></div>
@@ -766,7 +777,8 @@ function renderInfo() {
         <button class="btn gold" data-act="backup">⬇️ Respaldar</button>
         <button class="btn" data-act="restore">⬆️ Restaurar</button>
       </div>
-      <div class="small muted" style="margin-top:10px">${S.students.length} alumnos · ${S.records.length} registros · ${(used / 1024).toFixed(1)} KB usados</div>
+      <div class="small muted" style="margin-top:10px">${S.students.length} alumnos · ${domRecs().length} registros de domingo · ${(used / 1024).toFixed(1)} KB usados</div>
+      ${oldRecs().length ? `<div class="small muted" style="margin-top:10px">Tus ${oldRecs().length} registros anteriores del Curso Tec siguen guardados.</div><button class="btn sm outline block" data-act="csvOld" style="margin-top:8px">⬇️ Descargar historial del Tec (CSV)</button>` : ''}
     </div>
     <div class="footer-note">Marañao Salsero Project · funciona sin internet</div>
   `;
@@ -776,7 +788,7 @@ function openSede(id) {
   const x = id ? S.sedes.find(s => s.id === id) : null;
   openSheet(`
     <h4>${x ? 'Editar sede' : 'Nueva sede'}</h4>
-    <label class="lbl">Nombre</label><input class="input" id="sdName" value="${esc(x ? x.name : '')}" placeholder="Ej. Sede Tec">
+    <label class="lbl">Nombre</label><input class="input" id="sdName" value="${esc(x ? x.name : '')}" placeholder="Ej. Sede Centro">
     <label class="lbl">Dirección</label><textarea class="input" id="sdAddr" placeholder="Calle, número, colonia, ciudad">${esc(x ? x.address : '')}</textarea>
     <label class="lbl">Enlace de Google Maps (opcional)</label><input class="input" id="sdMap" type="url" value="${esc(x ? x.map : '')}" placeholder="https://maps.app.goo.gl/...">
     <div class="small muted" style="margin-top:6px">Si no pones enlace, el mapa se abre buscando la dirección.</div>
@@ -902,28 +914,39 @@ const fileSafe = s => (s || 'qr').toLowerCase().normalize('NFD').replace(/[\u030
 /* =========================================================
    Acciones (delegación de eventos)
    ========================================================= */
+function exportCsv(list, name) {
+    const rows = [...list].sort((x, y) => x.date.localeCompare(y.date));
+    if (!rows.length) { toast('No hay registros en este periodo'); return; }
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lines = [['Fecha', 'Alumno', 'Curso', 'Clase', 'Asistió', 'Estado', 'Tipo de pago', 'Método', 'Monto'].map(q).join(',')];
+    rows.forEach(r => { const st = student(r.sid); lines.push([r.date, st ? st.name : '(eliminado)', COURSE_NAME[r.course], clsOf(r.course, r.cls).label, r.att ? 'Sí' : 'No', r.pay === 'paid' ? 'Pagado' : r.pay === 'covered' ? (r.cover === 'pack' ? 'Cubierto (paquete)' : 'Cubierto (mensualidad)') : 'Pendiente', TYPE_NAME[r.type] || '', METHOD_NAME[r.method] || '', r.pay === 'paid' ? r.amount : 0].map(q).join(',')); });
+    download(name, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
 const ACT = {
   tab: b => setTab(b.dataset.tab),
-  day: b => { const d = parse(ui.date); d.setDate(d.getDate() + Number(b.dataset.d)); ui.date = ymd(d); autoPick(ui.date); renderAsis(); },
-  course: b => { ui.course = b.dataset.c; const m = CLASSES[ui.course].find(c => c.dow === parse(ui.date).getDay()); ui.cls = (m || CLASSES[ui.course][0]).k; renderAsis(); },
-  cls: b => { ui.cls = b.dataset.k; renderAsis(); },
+  day: b => { ui.date = addDays(ui.date, Number(b.dataset.d)); renderAsis(); },
+  pickDay: b => { ui.date = b.dataset.date; renderAsis(); },
+  goDay: b => { ui.date = b.dataset.date; setTab('asis'); },
+  month: b => { const [y, m] = ui.month.split('-').map(Number); ui.month = ymd(new Date(y, m - 1 + Number(b.dataset.d), 1)).slice(0, 7); renderRes(); },
   toggleAll: () => { ui.showAll = !ui.showAll; renderAsisList(); },
   att: b => toggleAtt(b.dataset.sid),
   pay: b => openPay(b.dataset.sid),
   payRec: b => openPay(null, b.dataset.id),
   payAtt: () => { PAY.amount = Number($('#payAmt').value) || 0; PAY.att = !PAY.att; renderPay(); },
-  payType: b => { PAY.type = b.dataset.t; PAY.amount = priceOf(PAY.course, PAY.type); renderPay(); },
+  payType: b => { PAY.type = b.dataset.t; PAY.amount = priceOf(PAY.type); renderPay(); },
   payMethod: b => { PAY.amount = Number($('#payAmt').value) || 0; PAY.method = b.dataset.m; renderPay(); },
   paySave: () => {
     const amt = Number($('#payAmt').value);
     if (!(amt >= 0)) { toast('Monto inválido'); return; }
     const r = payRec(); Object.assign(r, { pay: 'paid', type: PAY.type, method: PAY.method, amount: amt, cover: null, ts: Date.now() });
+    syncMonth(r.sid, r.date.slice(0, 7));
     afterPay(`Pago registrado: ${money(amt)} ${METHOD_NAME[PAY.method].toLowerCase()} ✓`);
   },
-  payCover: () => { const r = payRec(); r.att = true; Object.assign(r, { pay: 'covered', cover: PAY.course === 'tec' ? 'pack' : 'monthly', type: null, method: null, amount: 0 }); afterPay('Clase cubierta ★'); },
+  payCover: () => { const r = payRec(); r.att = true; Object.assign(r, { pay: 'covered', cover: 'monthly', type: null, method: null, amount: 0 }); afterPay('Clase cubierta ★'); },
   payPending: () => {
-    const r = payRec(); Object.assign(r, { pay: 'pending', type: null, method: null, amount: 0, cover: null });
+    const r = payRec(), wasMonthly = r.pay === 'paid' && r.type === 'monthly'; Object.assign(r, { pay: 'pending', type: null, method: null, amount: 0, cover: null });
     if (!r.att) S.records = S.records.filter(x => x !== r);
+    if (wasMonthly) syncMonth(r.sid, r.date.slice(0, 7));
     afterPay(r.att ? 'Marcado como pendiente' : 'Registro eliminado');
   },
   payDelete: () => {
@@ -931,12 +954,12 @@ const ACT = {
     const r = S.records.find(x => x.id === PAY.recId); if (!r) return closeSheet();
     if (r.att) Object.assign(r, { pay: 'pending', type: null, method: null, amount: 0, cover: null });
     else S.records = S.records.filter(x => x !== r);
+    syncMonth(r.sid, r.date.slice(0, 7));
     afterPay('Pago eliminado');
   },
   closeSheet: () => closeSheet(),
   newStudent: () => openStudent(null),
   editStudent: b => openStudent(b.dataset.id),
-  stCourse: b => { EDIT.course = b.dataset.c; document.querySelectorAll('#stCourse button').forEach(x => x.classList.toggle('on', x === b)); },
   saveStudent: () => {
     const name = $('#stName').value.trim(); if (!name) { toast('Escribe el nombre del alumno'); $('#stName').focus(); return; }
     const data = { name, phone: $('#stPhone').value.trim(), course: EDIT.course, notes: $('#stNotes').value.trim() };
@@ -953,19 +976,15 @@ const ACT = {
   waStudent: b => { const st = student(b.dataset.id); if (st.phone) openUrl(waLink(st.phone, `Hola ${st.name.split(' ')[0]} 👋`)); },
   reviewStudent: b => { if (needReviewUrl()) return; const st = student(b.dataset.id); const t = reviewText(st.name.split(' ')[0]); if (st.phone) openUrl(waLink(st.phone, t)); else { copy(t, 'Sin teléfono: mensaje copiado ✓'); } },
   remind: b => {
-    const st = student(b.dataset.sid); const recs = S.records.filter(r => r.sid === st.id && r.att && r.pay === 'pending').sort((x, y) => x.date.localeCompare(y.date));
+    const st = student(b.dataset.sid); const recs = domRecs().filter(r => r.sid === st.id && r.att && r.pay === 'pending').sort((x, y) => x.date.localeCompare(y.date));
     const t = `Hola ${st.name.split(' ')[0]} 👋, te saluda ${S.settings.name}. Te recordamos que tienes pendiente el pago de ${recs.length} clase${recs.length === 1 ? '' : 's'} (${recs.map(r => fdate(r.date)).join(', ')}). Puedes pagar en efectivo o por transferencia. ¡Gracias! 💃🕺`;
     if (st.phone) openUrl(waLink(st.phone, t)); else copy(t, 'Sin teléfono: mensaje copiado ✓');
   },
   period: b => { ui.period = b.dataset.p; renderRes(); },
   csv: () => {
-    const [a, b] = range(); const rows = S.records.filter(r => r.date >= a && r.date <= b).sort((x, y) => x.date.localeCompare(y.date));
-    if (!rows.length) { toast('No hay registros en este periodo'); return; }
-    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const lines = [['Fecha', 'Alumno', 'Curso', 'Clase', 'Asistió', 'Estado', 'Tipo de pago', 'Método', 'Monto'].map(q).join(',')];
-    rows.forEach(r => { const st = student(r.sid); lines.push([r.date, st ? st.name : '(eliminado)', COURSE_NAME[r.course], clsOf(r.course, r.cls).label, r.att ? 'Sí' : 'No', r.pay === 'paid' ? 'Pagado' : r.pay === 'covered' ? (r.cover === 'pack' ? 'Cubierto (paquete)' : 'Cubierto (mensualidad)') : 'Pendiente', TYPE_NAME[r.type] || '', METHOD_NAME[r.method] || '', r.pay === 'paid' ? r.amount : 0].map(q).join(',')); });
-    download(`maranao-${a === '0000-00-00' ? 'todo' : a + '_' + b}.csv`, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+    const [a, b] = range(); exportCsv(domRecs().filter(r => r.date >= a && r.date <= b), `maranao-domingos-${a === '0000-00-00' ? 'todo' : a + '_' + b}.csv`);
   },
+  csvOld: () => exportCsv(oldRecs(), 'maranao-historial-tec.csv'),
   // Academia
   pickLogo: () => $('#fileLogo').click(),
   delLogo: () => { if (!confirm('¿Quitar el logo?')) return; S.settings.logo = ''; save(); render(); },
@@ -1027,7 +1046,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'asisDate' && t.value) { ui.date = t.value; autoPick(ui.date); renderAsis(); }
+  if (t.id === 'asisDate' && t.value) { ui.date = nearSunday(t.value); if (ui.date !== t.value) toast('Te llevé al domingo más cercano: ' + fdate(ui.date)); renderAsis(); }
   if (t.id === 'rFrom' && t.value) { ui.from = t.value; renderRes(); }
   if (t.id === 'rTo' && t.value) { ui.to = t.value; renderRes(); }
   if (t.dataset.set) { S.settings[t.dataset.set] = t.value; save(); renderHeader(); toast('Guardado ✓'); }
@@ -1069,6 +1088,9 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferr
 window.addEventListener('appinstalled', () => { $('#installBtn').style.display = 'none'; toast('¡App instalada! 🎉'); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* Si la app quedó abierta de un día para otro, se actualiza la fecha al volver. */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ymd(new Date()) !== today) location.reload(); });
 
 render();
 </script>

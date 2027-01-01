@@ -1,7 +1,7 @@
 {
   "name": "Marañao Salsero Project",
   "short_name": "Marañao",
-  "description": "Control de asistencia, pagos e información de la academia de baile Marañao Salsero Project.",
+  "description": "Control de asistencia y pagos de las clases de domingo de Marañao Salsero Project.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
