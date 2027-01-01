@@ -246,18 +246,12 @@ function download(name, content, mime) {
    Cursos y datos
    ========================================================= */
 const CLASSES = {
-  // El Curso Tec ya no se usa; se conserva solo para poder exportar registros antiguos.
-  tec: [
-    { k: 'lun', name: 'Salsa',   dow: 1, label: 'Lunes · Salsa',     time: '8:00 pm' },
-    { k: 'mar', name: 'Bachata', dow: 2, label: 'Martes · Bachata',  time: '8:00 pm' },
-    { k: 'mie', name: 'Salsa',   dow: 3, label: 'Miércoles · Salsa', time: '8:00 pm' }
-  ],
   dom: [
     { k: 'dom', name: 'Dominical', dow: 0, label: 'Clase de domingo', time: '12:00 pm – 2:00 pm' }
   ]
 };
-const COURSE_NAME = { tec: 'Curso Tec', dom: 'Clase de domingo' };
-const TYPE_NAME = { single: 'Clase suelta', pack: 'Paquete 3 clases', monthly: 'Mensualidad' };
+const COURSE_NAME = { dom: 'Clase de domingo' };
+const TYPE_NAME = { single: 'Clase suelta', monthly: 'Mensualidad' };
 const METHOD_NAME = { cash: 'Efectivo', transfer: 'Transferencia' };
 const clsOf = (course, k) => CLASSES[course].find(c => c.k === k) || CLASSES[course][0];
 
@@ -266,7 +260,7 @@ function defaults() {
     settings: {
       name: 'Marañao Salsero Project', logo: '', whatsapp: '', reviewUrl: '',
       reviewMsg: '¡Hola {nombre}! 💃🕺 Gracias por bailar con nosotros en Marañao Salsero Project. ¿Nos ayudas dejando una reseña de las clases? Te toma solo un minuto: {link}',
-      prices: { tecSingle: 80, tecPack: 180, domSingle: 200, domMonthly: 600 }
+      prices: { domSingle: 200, domMonthly: 600 }
     },
     sedes: [],
     socials: [
@@ -305,9 +299,8 @@ const priceOf = type => type === 'monthly' ? P().domMonthly : P().domSingle;
 const student = id => S.students.find(s => s.id === id);
 const sortedStudents = () => [...S.students].sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
-/* Solo se trabaja con los registros de domingo; los del Tec quedan guardados sin mostrarse. */
+/* Solo se trabaja con registros de domingo; los de otros cursos no se muestran ni se borran (van en el respaldo). */
 const domRecs = () => S.records.filter(r => r.course === 'dom');
-const oldRecs = () => S.records.filter(r => r.course !== 'dom');
 const isOld = st => st.course === 'tec';
 const hasMonthly = (sid, month) => S.records.some(r => r.sid === sid && r.course === 'dom' && r.pay === 'paid' && r.type === 'monthly' && r.date.slice(0, 7) === month);
 /* La mensualidad cubre todos los domingos del mes, también los que quedaron pendientes antes de pagarla. */
@@ -443,7 +436,7 @@ function renderAsisList() {
       </div>`;
     }).join('');
   }
-  if (!q && (hidden || (ui.showAll && S.students.some(isOld)))) html += `<button class="linkbtn" data-act="toggleAll">${ui.showAll ? 'Ocultar alumnos que solo eran del Tec' : `Ver alumnos que solo eran del Tec (${hidden})`}</button>`;
+  if (!q && (hidden || (ui.showAll && S.students.some(isOld)))) html += `<button class="linkbtn" data-act="toggleAll">${ui.showAll ? 'Quitar de la lista a los ocultos' : `Ver alumnos ocultos (${hidden})`}</button>`;
   $('#asisList').innerHTML = html;
 }
 
@@ -543,7 +536,7 @@ function renderAlumList() {
       <div class="avatar">${esc(initials(st.name))}</div>
       <div class="sinfo">
         <div class="sname">${esc(st.name)}</div>
-        <div class="ssub">${isOld(st) ? 'Solo Tec (anterior) · ' : ''}${att} domingo${att === 1 ? '' : 's'}${st.phone ? ' · 📱 ' + esc(st.phone) : ''}</div>
+        <div class="ssub">${isOld(st) ? 'Oculto en la lista · ' : ''}${att} domingo${att === 1 ? '' : 's'}${st.phone ? ' · 📱 ' + esc(st.phone) : ''}</div>
       </div>
       ${pend ? `<span class="tag" style="border-color:#6b4a12;color:var(--warn)">${pend} pend.</span>` : '<span style="color:var(--gold);font-size:22px">›</span>'}
     </div>`;
@@ -776,9 +769,8 @@ function renderInfo() {
         <button class="btn" data-act="restore">⬆️ Restaurar</button>
       </div>
       <div class="small muted" style="margin-top:10px">${S.students.length} alumnos · ${domRecs().length} registros de domingo · ${(used / 1024).toFixed(1)} KB usados</div>
-      ${oldRecs().length ? `<div class="small muted" style="margin-top:10px">Tus ${oldRecs().length} registros anteriores del Curso Tec siguen guardados.</div><button class="btn sm outline block" data-act="csvOld" style="margin-top:8px">⬇️ Descargar historial del Tec (CSV)</button>` : ''}
     </div>
-    <div class="footer-note">Marañao Salsero Project · funciona sin internet</div>
+    <div class="footer-note">Clases de domingo · funciona sin internet · versión 4</div>
   `;
 }
 
@@ -917,7 +909,7 @@ function exportCsv(list, name) {
     if (!rows.length) { toast('No hay registros en este periodo'); return; }
     const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const lines = [['Fecha', 'Alumno', 'Curso', 'Clase', 'Asistió', 'Estado', 'Tipo de pago', 'Método', 'Monto'].map(q).join(',')];
-    rows.forEach(r => { const st = student(r.sid); lines.push([r.date, st ? st.name : '(eliminado)', COURSE_NAME[r.course], clsOf(r.course, r.cls).label, r.att ? 'Sí' : 'No', r.pay === 'paid' ? 'Pagado' : r.pay === 'covered' ? (r.cover === 'pack' ? 'Cubierto (paquete)' : 'Cubierto (mensualidad)') : 'Pendiente', TYPE_NAME[r.type] || '', METHOD_NAME[r.method] || '', r.pay === 'paid' ? r.amount : 0].map(q).join(',')); });
+    rows.forEach(r => { const st = student(r.sid); lines.push([r.date, st ? st.name : '(eliminado)', COURSE_NAME[r.course], clsOf(r.course, r.cls).label, r.att ? 'Sí' : 'No', r.pay === 'paid' ? 'Pagado' : r.pay === 'covered' ? 'Cubierto (mensualidad)' : 'Pendiente', TYPE_NAME[r.type] || '', METHOD_NAME[r.method] || '', r.pay === 'paid' ? r.amount : 0].map(q).join(',')); });
     download(name, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
 }
 const ACT = {
@@ -982,7 +974,6 @@ const ACT = {
   csv: () => {
     const [a, b] = range(); exportCsv(domRecs().filter(r => r.date >= a && r.date <= b), `maranao-domingos-${a === '0000-00-00' ? 'todo' : a + '_' + b}.csv`);
   },
-  csvOld: () => exportCsv(oldRecs(), 'maranao-historial-tec.csv'),
   // Academia
   pickLogo: () => $('#fileLogo').click(),
   delLogo: () => { if (!confirm('¿Volver al logo original de la academia?')) return; S.settings.logo = ''; save(); render(); },
@@ -1084,7 +1075,17 @@ $('#fileImport').addEventListener('change', e => {
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; $('#installBtn').style.display = 'inline-flex'; });
 window.addEventListener('appinstalled', () => { $('#installBtn').style.display = 'none'; toast('¡App instalada! 🎉'); });
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // Cuando se publica una versión nueva, la app se recarga sola (si no hay un formulario abierto).
+  let fresh = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!fresh) { fresh = true; return; }
+    if (!$('#sheetWrap').classList.contains('open') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* Si la app quedó abierta de un día para otro, se actualiza la fecha al volver. */
